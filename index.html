@@ -1,0 +1,1678 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>نظام إدارة الإيجارات</title>
+<meta name="theme-color" content="#0b2b27">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f4; --surface:#fff; --ink:#10211e; --ink2:#33443f; --muted:#6b7a76; --line:#e3e9e7; --line2:#eef2f1;
+  --primary:#0d9488; --primary-d:#0f766e; --primary-soft:#e5f4f2; --side:#0b2b27; --side2:#123d37;
+  --gold:#b7791f; --gold-soft:#fbf3e4;
+  --ok:#15803d; --ok-soft:#e7f6ec; --warn:#b45309; --warn-soft:#fdf2e2; --bad:#c62828; --bad-soft:#fdecec; --info:#1d4ed8; --info-soft:#e8eefc;
+  --r:14px; --sh:0 1px 2px rgba(16,33,30,.04),0 4px 16px rgba(16,33,30,.05);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"IBM Plex Sans Arabic",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--primary-d)}
+.hidden{display:none!important}
+.money{white-space:nowrap}
+.tbl .num{white-space:nowrap}
+.num,.ltr{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- layout ---------- */
+#app{display:flex;min-height:100vh}
+#side{width:248px;background:var(--side);color:#d6e7e3;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;flex:none;z-index:40}
+.brand{display:flex;align-items:center;gap:10px;padding:22px 20px 18px}
+.brand .logo{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#14b8a6,#0f766e);display:grid;place-items:center;color:#fff;box-shadow:0 6px 16px rgba(20,184,166,.35)}
+.brand b{display:block;color:#fff;font-size:15.5px;line-height:1.3}
+.brand small{color:#8fb3ac;font-size:12px}
+nav.menu{padding:8px 12px;flex:1;overflow:auto}
+nav.menu .sec{font-size:11.5px;color:#6f968f;padding:14px 10px 6px}
+nav.menu a{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:10px;color:#c9ddd9;text-decoration:none;font-weight:500;margin-bottom:2px;transition:.15s}
+nav.menu a:hover{background:var(--side2);color:#fff}
+nav.menu a.on{background:#14b8a6;color:#04201c;font-weight:600}
+nav.menu a .cnt{margin-inline-start:auto;font-size:11.5px;background:rgba(255,255,255,.08);padding:1px 8px;border-radius:20px}
+nav.menu a.on .cnt{background:rgba(4,32,28,.15)}
+.side-foot{padding:14px 16px;border-top:1px solid rgba(255,255,255,.07);font-size:12.5px}
+.mode{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:20px;background:rgba(255,255,255,.07)}
+.mode i{width:7px;height:7px;border-radius:50%;background:#facc15}
+.mode.fb i{background:#4ade80}
+.side-foot .user{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px;color:#9dbdb6;word-break:break-all}
+.side-foot button{background:none;border:0;color:#c9ddd9;cursor:pointer;padding:6px;border-radius:8px}
+.side-foot button:hover{background:var(--side2)}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:18px 28px;background:rgba(243,245,244,.85);backdrop-filter:blur(10px);position:sticky;top:0;z-index:30}
+.top h1{font-size:21px;margin:0;font-weight:700}
+.top .sub{color:var(--muted);font-size:13px}
+.top .acts{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}
+#burger{display:none}
+#view{padding:4px 28px 40px}
+#scrim{display:none}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:var(--surface);padding:9px 14px;border-radius:10px;cursor:pointer;font-weight:500;white-space:nowrap;transition:.15s;text-decoration:none;color:var(--ink)}
+.btn:hover{border-color:#c9d4d1;background:#fafcfb}
+.btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.pri:hover{background:var(--primary-d)}
+.btn.dan{color:var(--bad)}
+.btn.dan:hover{background:var(--bad-soft);border-color:#f3c5c5}
+.btn.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--line2)}
+.btn.icon{padding:8px}
+.btn.wa{color:#128c4a}
+input.in,select.in,textarea.in{width:100%;border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;outline:none;transition:.15s;min-height:40px}
+textarea.in{min-height:76px;resize:vertical}
+input.in:focus,select.in:focus,textarea.in:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(13,148,136,.13)}
+.search{position:relative;flex:1;min-width:200px}
+.search svg{position:absolute;inset-inline-start:11px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.search input{padding-inline-start:36px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.filters select.in{width:auto;min-width:150px}
+.chips{display:inline-flex;background:#e6ecea;border-radius:10px;padding:3px;gap:2px}
+.chips button{border:0;background:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-weight:500;color:var(--ink2);font-size:13.5px}
+.chips button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+
+/* ---------- cards ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh)}
+.card-h{display:flex;align-items:center;gap:10px;padding:16px 18px 6px}
+.card-h h3{margin:0;font-size:15.5px;font-weight:600}
+.card-h .muted{font-size:12.5px}
+.card-b{padding:12px 18px 18px}
+.muted{color:var(--muted)}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpi{padding:16px 18px;position:relative;overflow:hidden}
+.kpi .l{color:var(--muted);font-size:13px;display:flex;align-items:center;gap:7px}
+.kpi .l .dot{width:9px;height:9px;border-radius:3px}
+.kpi .v{font-size:24px;font-weight:700;margin-top:6px;letter-spacing:-.3px}
+.kpi .v small{font-size:13px;font-weight:500;color:var(--muted);margin-inline-start:4px}
+.kpi .s{font-size:12.5px;color:var(--muted);margin-top:2px}
+.kpi.alert{border-color:#f3c5c5;background:linear-gradient(180deg,#fff, #fff7f7)}
+.kpi.alert .v{color:var(--bad)}
+.two{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.half{grid-template-columns:repeat(2,minmax(0,1fr))}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.b-ok{color:var(--ok);background:var(--ok-soft)}
+.b-warn{color:var(--warn);background:var(--warn-soft)}
+.b-bad{color:var(--bad);background:var(--bad-soft)}
+.b-info{color:var(--info);background:var(--info-soft)}
+.b-mut{color:var(--muted);background:var(--line2)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:6px;background:var(--line2);color:var(--ink2);margin:1px}
+
+/* ---------- chart ---------- */
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--ink2);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart{display:flex;gap:8px;height:240px;margin-top:10px;position:relative}
+.yax{display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--muted);padding-bottom:16px;margin-top:-8px;text-align:right;min-width:34px}
+.plot{flex:1;position:relative}
+.gls{position:absolute;inset:0 0 24px 0}
+.plot .gl{position:absolute;inset-inline:0;border-top:1px solid var(--line2)}
+.plot .gl.base{border-top-color:#cdd7d4}
+.cols{position:absolute;inset:0 0 24px 0;display:flex}
+.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;cursor:default}
+.col:hover{background:linear-gradient(180deg,transparent,rgba(13,148,136,.05))}
+.stack{width:min(26px,56%);display:flex;flex-direction:column;gap:2px}
+.seg{width:100%}
+.stack .seg:first-child{border-radius:4px 4px 0 0}
+.seg.paid{background:#0d9488}
+.seg.rem{background:#b7791f}
+.ml{position:absolute;bottom:-22px;font-size:11px;color:var(--muted);white-space:nowrap}
+.ml .s{display:none}
+.col.now .ml{color:var(--ink);font-weight:600}
+.tip{position:absolute;z-index:5;background:#10211e;color:#fff;padding:9px 12px;border-radius:10px;font-size:12.5px;pointer-events:none;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.18);transform:translate(50%,-100%);display:none}
+.tip b{display:block;margin-bottom:4px}
+.tip div{display:flex;justify-content:space-between;gap:14px}
+.tip i{width:8px;height:8px;border-radius:2px;display:inline-block;margin-inline-end:6px}
+.ringwrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.ring{position:relative;width:132px;height:132px;flex:none}
+.ring .c{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .c b{font-size:26px;display:block;line-height:1}
+.ring .c small{color:var(--muted);font-size:12px}
+.rl{flex:1;min-width:150px;display:grid;gap:10px}
+.rl div{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+.rl span{display:inline-flex;align-items:center;gap:7px;color:var(--ink2)}
+.rl i{width:10px;height:10px;border-radius:3px}
+.bar{height:7px;border-radius:7px;background:var(--line2);overflow:hidden}
+.bar > i{display:block;height:100%;background:var(--primary);border-radius:7px}
+.trow{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;padding:7px 0;font-size:13.5px}
+
+/* ---------- tables ---------- */
+.tbl-wrap{overflow:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:12.5px;color:var(--muted);font-weight:500;text-align:start;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;background:#fafcfb}
+.tbl td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tr.click{cursor:pointer}
+.tbl tr.click:hover td{background:#f8fbfa}
+.tbl td.acts{white-space:nowrap;text-align:end}
+.tbl .t{font-weight:600}
+.tbl .sm{font-size:12.5px;color:var(--muted)}
+.list-card{padding:0;overflow:hidden}
+.empty{text-align:center;padding:38px 16px;color:var(--muted)}
+.empty svg{width:40px;height:40px;stroke-width:1.4;color:#b7c6c2;margin-bottom:8px}
+.empty b{display:block;color:var(--ink2);margin-bottom:4px}
+
+/* ---------- entity cards ---------- */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.ecard{padding:16px 18px;cursor:pointer;transition:.15s;display:flex;flex-direction:column;gap:10px}
+.ecard:hover{border-color:#bfd9d4;transform:translateY(-1px)}
+.ecard .hd{display:flex;align-items:flex-start;gap:12px}
+.ecard .av{width:42px;height:42px;border-radius:12px;background:var(--primary-soft);color:var(--primary-d);display:grid;place-items:center;flex:none}
+.ecard h4{margin:0;font-size:15.5px}
+.ecard .meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12.5px}
+.ecard .meta div{color:var(--muted)}
+.ecard .meta b{color:var(--ink2);font-weight:500;display:block}
+.ecard .ft{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line2);padding-top:10px;font-size:13px}
+
+/* ---------- modal ---------- */
+#modal-root .ov{position:fixed;inset:0;background:rgba(9,25,22,.45);backdrop-filter:blur(2px);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding:4vh 14px;overflow:auto;animation:fade .15s}
+.md{background:var(--surface);border-radius:18px;width:100%;max-width:560px;box-shadow:0 24px 60px rgba(0,0,0,.25);animation:pop .18s}
+.md.wide{max-width:900px}
+.md-h{display:flex;align-items:center;gap:10px;padding:18px 22px;border-bottom:1px solid var(--line2)}
+.md-h h2{margin:0;font-size:17px;flex:1}
+.md-b{padding:18px 22px}
+.md-f{display:flex;gap:8px;justify-content:flex-start;padding:14px 22px;border-top:1px solid var(--line2);flex-wrap:wrap}
+.md-f .sp{flex:1}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.985)}}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.form .full{grid-column:1/-1}
+.fld label{display:block;font-size:13px;color:var(--ink2);margin-bottom:5px;font-weight:500}
+.fld label em{color:var(--bad);font-style:normal}
+.fld .hint{font-size:12px;color:var(--muted);margin-top:4px}
+.fsec{grid-column:1/-1;font-size:12.5px;font-weight:600;color:var(--primary-d);border-bottom:1px dashed var(--line);padding-bottom:6px;margin-top:4px}
+.seg-pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.seg-pick label{border:1px solid var(--line);border-radius:10px;padding:10px 8px;text-align:center;cursor:pointer;font-size:13px;transition:.15s}
+.seg-pick label b{display:block;font-size:15px}
+.seg-pick input{display:none}
+.seg-pick input:checked + label{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-d);box-shadow:0 0 0 1px var(--primary)}
+.unit-pick{border:1px solid var(--line);border-radius:12px;max-height:230px;overflow:auto}
+.unit-pick .grp{font-size:12px;color:var(--muted);padding:8px 12px 4px;background:#fafcfb;position:sticky;top:0}
+.unit-pick label{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid var(--line2);cursor:pointer}
+.unit-pick label:hover{background:#f8fbfa}
+.unit-pick input{width:17px;height:17px;accent-color:var(--primary)}
+.unit-pick .badge{margin-inline-start:auto}
+.info{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.info div{background:#f7faf9;border:1px solid var(--line2);border-radius:12px;padding:10px 12px}
+.info small{display:block;color:var(--muted);font-size:12px}
+.info b{font-weight:600;font-size:14px;word-break:break-word}
+.progress{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--muted)}
+.progress .bar{flex:1;min-width:60px}
+.alert-strip{display:flex;align-items:center;gap:10px;background:var(--bad-soft);border:1px solid #f3c5c5;color:#8a1c1c;border-radius:12px;padding:11px 14px;margin-bottom:16px;font-size:13.5px}
+.alert-strip .btn{margin-inline-start:auto}
+.note{background:var(--gold-soft);border:1px solid #efdcb6;color:#7a5310;border-radius:12px;padding:11px 14px;font-size:13px}
+.receipts{margin-top:14px}
+.doc-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line2)}
+.doc-row:first-child{border-top:0}
+.doc-row .di{width:38px;height:38px;border-radius:10px;background:var(--primary-soft);color:var(--primary-d);display:grid;place-items:center;flex:none}
+.doc-row .dn{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.upl{padding:12px 14px;font-size:13px;color:var(--primary-d);background:var(--primary-soft);display:flex;align-items:center;gap:10px}
+.upl .bar{flex:1}
+.clip{color:var(--muted);vertical-align:-3px;width:14px!important;height:14px!important}
+.receipts .r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}
+
+/* ---------- login ---------- */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(1200px 600px at 80% -10%,#14b8a633,transparent),var(--side)}
+.login-card{background:#fff;border-radius:22px;padding:30px 28px;width:100%;max-width:400px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
+.login-card h1{font-size:21px;margin:14px 0 4px}
+.login-card .fld{margin-top:14px}
+.login-card .btn{width:100%;margin-top:18px;padding:11px}
+.err{color:var(--bad);font-size:13px;margin-top:10px;min-height:18px}
+#boot{position:fixed;inset:0;display:grid;place-items:center;background:var(--side);color:#cfe3df;z-index:200}
+.spin{width:34px;height:34px;border:3px solid rgba(255,255,255,.15);border-top-color:#14b8a6;border-radius:50%;animation:sp 0.8s linear infinite;margin:0 auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;bottom:22px;inset-inline-start:50%;transform:translateX(50%);z-index:300;display:flex;flex-direction:column;gap:8px;align-items:center}
+.ts{background:#10211e;color:#fff;padding:10px 16px;border-radius:12px;font-size:13.5px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:pop .2s;display:flex;align-items:center;gap:8px}
+.ts.err{background:var(--bad)}
+.ts.ok svg{color:#5eead4}
+
+/* ---------- print ---------- */
+#print-area{display:none}
+@media print{
+  body{background:#fff}
+  body > *:not(#print-area){display:none!important}
+  #print-area{display:block;padding:10mm;color:#000;font-size:12.5px}
+  #print-area h1{font-size:20px;margin:0}
+  #print-area table{width:100%;border-collapse:collapse;margin-top:8px}
+  #print-area th,#print-area td{border:1px solid #999;padding:6px 8px;text-align:start}
+  #print-area th{background:#eee}
+  .p-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:12px}
+  .p-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 20px;margin-bottom:10px}
+  .p-sign{display:flex;justify-content:space-between;margin-top:40px}
+  .p-sign div{width:40%;border-top:1px solid #000;padding-top:6px;text-align:center}
+}
+
+/* ---------- responsive ---------- */
+@media (max-width:1100px){ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .two{grid-template-columns:1fr} }
+@media (max-width:860px){
+  #side{position:fixed;inset-block:0;inset-inline-start:0;transform:translateX(100%);transition:transform .22s}
+  body.nav-open #side{transform:none}
+  body.nav-open #scrim{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:35}
+  #burger{display:inline-flex}
+  .top{padding:12px 14px}
+  .top h1{font-size:18px}
+  .top .sub{display:none}
+  #view{padding:4px 14px 90px}
+  .half{grid-template-columns:1fr}
+  .info{grid-template-columns:1fr 1fr}
+  .ml .l{display:none} .ml .s{display:inline}
+}
+@media (max-width:640px){
+  .kpi .v{font-size:19px}
+  .kpi{padding:13px 14px}
+  .form{grid-template-columns:1fr}
+  .seg-pick{grid-template-columns:1fr 1fr}
+  .filters select.in{flex:1;min-width:130px}
+  .md-b,.md-h,.md-f{padding-inline:16px}
+  .tbl thead{display:none}
+  .tbl tr{display:block;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .tbl tr:last-child{border-bottom:0}
+  .tbl td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 0;border:0;text-align:end}
+  .tbl td::before{content:attr(data-l);color:var(--muted);font-size:12px;text-align:start;flex:none}
+  .tbl td[data-l=""]::before{display:none}
+  .tbl td.acts{justify-content:flex-end;padding-top:8px}
+  .top .acts .btn span{display:none}
+}
+</style>
+</head>
+<body>
+
+<div id="boot"><div><div class="spin"></div>جاري التحميل…</div></div>
+
+<!-- شاشة الدخول (تظهر فقط عند ربط Firebase) -->
+<div id="login" class="hidden">
+  <form class="login-card" id="loginForm">
+    <div class="brand" style="padding:0"><div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div></div>
+    <h1 id="loginTitle">تسجيل الدخول</h1>
+    <div class="muted">أدخل بيانات حسابك للوصول إلى النظام</div>
+    <div class="fld"><label>البريد الإلكتروني</label><input class="in ltr" type="email" id="lgEmail" required autocomplete="username"></div>
+    <div class="fld"><label>كلمة المرور</label><input class="in ltr" type="password" id="lgPass" required autocomplete="current-password"></div>
+    <button class="btn pri" type="submit">دخول</button>
+    <div class="err" id="lgErr"></div>
+    <div style="text-align:center;font-size:13px"><a href="#" id="lgReset">نسيت كلمة المرور؟</a></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <aside id="side">
+    <div class="brand">
+      <div class="logo"><svg class="i" viewBox="0 0 24 24"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+      <div><b id="appName">إدارة الإيجارات</b><small>نظام إدارة الوحدات والعقود</small></div>
+    </div>
+    <nav class="menu" id="menu"></nav>
+    <div class="side-foot">
+      <span class="mode" id="modeBadge"><i></i><span></span></span>
+      <div class="user"><span id="userEmail"></span><button id="logoutBtn" title="تسجيل الخروج" class="hidden"><svg class="i" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></button></div>
+    </div>
+  </aside>
+  <div id="scrim" data-act="closeNav"></div>
+  <main>
+    <header class="top">
+      <button class="btn icon ghost" id="burger" data-act="openNav"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div><h1 id="pageTitle"></h1><div class="sub" id="pageSub"></div></div>
+      <div class="acts" id="pageActs"></div>
+    </header>
+    <div id="view"></div>
+  </main>
+</div>
+
+<div id="modal-root"></div>
+<div id="toast"></div>
+<div id="print-area"></div>
+
+<script type="module">
+/* =====================================================================
+   ⚙️ إعدادات Firebase
+   انسخ إعدادات مشروعك من: Firebase Console › Project settings › Your apps
+   إذا تركتها فارغة يعمل النظام في "الوضع التجريبي" ويحفظ البيانات في المتصفح فقط.
+   ===================================================================== */
+const firebaseConfig = {
+  apiKey: "AIzaSyC4xTT00G4su9KSLlnX939eVHja1r-Cyw8",
+  authDomain: "ejar-44254.firebaseapp.com",
+  projectId: "ejar-44254",
+  storageBucket: "ejar-44254.firebasestorage.app",
+  messagingSenderId: "952907430272",
+  appId: "1:952907430272:web:5d06ebf52054e2df89a965",
+};
+const FIREBASE_VERSION = "10.12.2";
+
+/* ===================== ثوابت ===================== */
+const UNIT_TYPES = { villa:'فلة', floor:'دور', apartment:'شقة', chalet:'شاليه', rest:'استراحة' };
+const PLANS = { 1:'دفعة واحدة', 2:'دفعتين', 4:'أربع دفعات', 12:'شهري' };
+const PLAN_SUB = { 1:'سنوي', 2:'كل 6 أشهر', 4:'كل 3 أشهر', 12:'12 دفعة' };
+const METHODS = ['تحويل بنكي','نقدي','شيك','منصة إيجار','نقاط بيع','أخرى'];
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const COLS = ['owners','properties','units','tenants','offices','contracts','settings'];
+
+/* ===================== أدوات ===================== */
+const $ = (s, el=document) => el.querySelector(s);
+const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r2 = n => Math.round((+n || 0) * 100) / 100;
+const fmt = n => r2(n).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const money = n => `<span class="money"><span class="num">${fmt(n)}</span> <small class="muted">ر.س</small></span>`;
+const moneyT = n => `${fmt(n)} ر.س`;
+const compact = n => new Intl.NumberFormat('en', { notation:'compact', maximumFractionDigits:1 }).format(n);
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const pad = n => String(n).padStart(2, '0');
+const toISO = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseISO = s => { const [y,m,d] = String(s).split('-').map(Number); return new Date(y, (m||1)-1, d||1); };
+const todayISO = () => toISO(new Date());
+const addDays = (iso, n) => { const d = parseISO(iso); d.setDate(d.getDate() + n); return toISO(d); };
+const addMonths = (iso, n) => {
+  const d = parseISO(iso), day = d.getDate();
+  const t = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  const last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+  t.setDate(Math.min(day, last)); return toISO(t);
+};
+const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
+const dateTxt = iso => iso ? `<span class="num">${esc(iso)}</span>` : '—';
+const clean = o => JSON.parse(JSON.stringify(o));
+const norm = s => String(s ?? '').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+const match = (q, ...vals) => !q || vals.some(v => norm(v).includes(norm(q)));
+
+const ICONS = {
+  dash:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/>',
+  building:'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/>',
+  home:'<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  file:'<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8M16 17H8"/>',
+  wallet:'<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+  owner:'<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>',
+  office:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+  settings:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  edit:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  trash:'<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  print:'<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  alert:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/>',
+  cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  wa:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  cash:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+  clip:'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+  eye:'<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+};
+const ic = (n, s='') => `<svg class="i" viewBox="0 0 24 24" ${s}>${ICONS[n]||''}</svg>`;
+
+function toast(msg, type='ok'){
+  const el = document.createElement('div');
+  el.className = 'ts ' + type;
+  el.innerHTML = (type==='ok' ? ic('check') : ic('alert')) + esc(msg);
+  $('#toast').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ===================== طبقة البيانات ===================== */
+const DB = Object.fromEntries(COLS.map(c => [c, []]));
+const byId = (col, id) => DB[col].find(x => x.id === id);
+let store = null;
+
+const LocalStore = {
+  mode: 'local', key: 'rental_system_db_v1', onChange(){},
+  async init(onChange){
+    this.onChange = onChange;
+    try { const d = JSON.parse(localStorage.getItem(this.key) || '{}'); COLS.forEach(c => DB[c] = d[c] || []); } catch(e){}
+    onChange();
+  },
+  persist(){ localStorage.setItem(this.key, JSON.stringify(DB)); this.onChange(); },
+  async add(col, data){ const id = uid(); DB[col].push({ ...clean(data), id, createdAt: Date.now() }); this.persist(); return id; },
+  async set(col, id, data){ const i = DB[col].findIndex(x => x.id === id); if (i >= 0) DB[col][i] = { ...DB[col][i], ...clean(data) }; else DB[col].push({ ...clean(data), id }); this.persist(); },
+  async update(col, id, data){ return this.set(col, id, data); },
+  async remove(col, id){ DB[col] = DB[col].filter(x => x.id !== id); this.persist(); },
+  async bulk(data, replace){ COLS.forEach(c => { if (replace) DB[c] = []; (data[c]||[]).forEach(x => { const i = DB[c].findIndex(y => y.id === x.id); if (i>=0) DB[c][i] = x; else DB[c].push(x); }); }); this.persist(); },
+  async wipe(){ COLS.forEach(c => DB[c] = []); this.persist(); try { await IDB.op('readwrite', s => s.clear()); } catch(e){} },
+  async putFile(id, b64, onProg){ await IDB.op('readwrite', s => s.put(b64, id)); onProg && onProg(1); return 1; },
+  async getFile(id){ return IDB.op('readonly', s => s.get(id)); },
+  async delFile(id){ return IDB.op('readwrite', s => s.delete(id)); }
+};
+
+/* تخزين الملفات محلياً (الوضع التجريبي) في IndexedDB */
+const IDB = {
+  db: null,
+  async open(){
+    if (this.db) return this.db;
+    this.db = await new Promise((res, rej) => { const q = indexedDB.open('rental_files', 1); q.onupgradeneeded = () => q.result.createObjectStore('files'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+    return this.db;
+  },
+  async op(mode, fn){ const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('files', mode); const q = fn(tx.objectStore('files')); tx.oncomplete = () => res(q && q.result); tx.onerror = () => rej(tx.error); }); }
+};
+
+async function makeFirebaseStore(cfg){
+  const B = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/`;
+  const [appM, fs, au] = await Promise.all([import(B+'firebase-app.js'), import(B+'firebase-firestore.js'), import(B+'firebase-auth.js')]);
+  const app = appM.initializeApp(cfg);
+  let db;
+  try { db = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
+  catch(e){ db = fs.getFirestore(app); }
+  const auth = au.getAuth(app);
+  let unsubs = [];
+  return {
+    mode: 'firebase', auth, au,
+    async init(onChange){
+      unsubs = COLS.map(c => fs.onSnapshot(fs.collection(db, c),
+        snap => { DB[c] = snap.docs.map(d => ({ ...d.data(), id: d.id })); onChange(); },
+        err => toast('تعذّر قراءة البيانات: ' + (err.code === 'permission-denied' ? 'لا تملك صلاحية — راجع قواعد Firestore' : err.message), 'err')));
+    },
+    stop(){ unsubs.forEach(u => u()); unsubs = []; COLS.forEach(c => DB[c] = []); },
+    async add(col, data){ const r = await fs.addDoc(fs.collection(db, col), { ...clean(data), createdAt: Date.now() }); return r.id; },
+    async set(col, id, data){ await fs.setDoc(fs.doc(db, col, id), clean(data), { merge: true }); },
+    async update(col, id, data){ await fs.updateDoc(fs.doc(db, col, id), clean(data)); },
+    async remove(col, id){ await fs.deleteDoc(fs.doc(db, col, id)); },
+    async bulk(data, replace){
+      const ops = [];
+      if (replace) COLS.forEach(c => DB[c].forEach(x => ops.push(b => b.delete(fs.doc(db, c, x.id)))));
+      COLS.forEach(c => (data[c]||[]).forEach(x => { const { id, ...rest } = x; ops.push(b => b.set(fs.doc(db, c, id), clean(rest))); }));
+      for (let i = 0; i < ops.length; i += 400){ const b = fs.writeBatch(db); ops.slice(i, i+400).forEach(f => f(b)); await b.commit(); }
+    },
+    async wipe(){ for (const c of DB.contracts) for (const d of (c.docs||[])) await this.delFile(d.id, d.chunks); await this.bulk({}, true); },
+    // المستندات تُحفظ في Firestore مقسّمة إلى أجزاء (لا تحتاج Firebase Storage ولا الخطة المدفوعة)
+    async putFile(id, b64, onProg){
+      const n = Math.max(1, Math.ceil(b64.length / CHUNK));
+      for (let i = 0; i < n; i++){ await fs.setDoc(fs.doc(db, 'fileChunks', `${id}_${i}`), { fileId: id, i, data: b64.slice(i * CHUNK, (i + 1) * CHUNK) }); onProg && onProg((i + 1) / n); }
+      return n;
+    },
+    async getFile(id, n){ const parts = await Promise.all(Array.from({ length: n || 1 }, (_, i) => fs.getDoc(fs.doc(db, 'fileChunks', `${id}_${i}`)))); return parts.map(d => d.exists() ? d.data().data : '').join(''); },
+    async delFile(id, n){ await Promise.all(Array.from({ length: n || 1 }, (_, i) => fs.deleteDoc(fs.doc(db, 'fileChunks', `${id}_${i}`)))); }
+  };
+}
+
+/* ===================== المستندات ===================== */
+const CHUNK = 700000;               // حجم الجزء الواحد (أقل من حد 1MB لمستند Firestore)
+const MAX_FILE = 10 * 1024 * 1024;  // الحد الأقصى لحجم الملف
+const DOC_ACCEPT = 'application/pdf,image/*,.doc,.docx';
+const fsize = b => b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+const readB64 = file => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = () => rej(fr.error); fr.readAsDataURL(file); });
+async function shrinkImage(file){
+  // تصغير صور الجوال الكبيرة قبل الرفع لتوفير المساحة
+  if (!/^image\/(jpeg|png|webp)/.test(file.type) || file.size < 1.5 * 1048576) return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 2200 / Math.max(bmp.width, bmp.height));
+    const cv = document.createElement('canvas'); cv.width = Math.round(bmp.width * k); cv.height = Math.round(bmp.height * k);
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.85));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch(e){ return file; }
+}
+async function uploadDocs(cid, files, onProg){
+  const docs = [...(byId('contracts', cid)?.docs || [])];
+  let ok = 0;
+  for (let k = 0; k < files.length; k++){
+    const f = await shrinkImage(files[k]);
+    if (f.size > MAX_FILE){ toast(`الملف "${f.name}" أكبر من 10MB`, 'err'); continue; }
+    const id = uid(), b64 = await readB64(f);
+    const chunks = await store.putFile(id, b64, p => onProg && onProg((k + p) / files.length, f.name));
+    docs.push({ id, name: f.name, type: f.type || 'application/octet-stream', size: f.size, chunks, uploadedAt: todayISO() });
+    await store.update('contracts', cid, { docs });
+    ok++;
+  }
+  return ok;
+}
+async function handleUpload(cid, files){
+  if (!files.length) return;
+  const box = $('#docList');
+  const show = (p, name) => { if (box) { let u = $('.upl', box); if (!u){ u = document.createElement('div'); u.className = 'upl'; box.prepend(u); } u.innerHTML = `<span>جاري رفع ${esc(name || '')}</span><div class="bar"><i style="width:${Math.round(p * 100)}%"></i></div><span class="num">${Math.round(p * 100)}%</span>`; } };
+  show(0, files[0].name);
+  try { const n = await uploadDocs(cid, files, show); if (n) toast(n > 1 ? `تم رفع ${n} مستندات` : 'تم رفع المستند'); }
+  catch(e){ toast('تعذّر رفع المستند: ' + e.message, 'err'); }
+  if ($('#docList')) viewContract(cid);
+}
+async function openDocFile(cid, did, download){
+  const d = (byId('contracts', cid)?.docs || []).find(x => x.id === did); if (!d) return;
+  // نفتح النافذة فوراً (قبل التحميل) حتى لا يمنعها متصفح الجوال
+  const w = download ? null : window.open('', '_blank');
+  if (w) w.document.write('<p style="font-family:sans-serif;text-align:center;margin-top:40vh;color:#555">جاري فتح المستند…</p>');
+  try {
+    const b64 = await store.getFile(d.id, d.chunks);
+    if (!b64) throw new Error('الملف غير موجود');
+    const bin = atob(b64), arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([arr], { type: d.type }));
+    if (w) w.location.href = url;
+    else { const a = document.createElement('a'); a.href = url; a.download = d.name; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(url), 120000);
+  } catch(e){ w && w.close(); toast('تعذّر فتح المستند: ' + e.message, 'err'); }
+}
+async function delDoc(cid, did){
+  if (!confirm('حذف هذا المستند نهائياً؟')) return;
+  const c = byId('contracts', cid); const d = (c.docs || []).find(x => x.id === did); if (!d) return;
+  try { await store.delFile(d.id, d.chunks); await store.update('contracts', cid, { docs: c.docs.filter(x => x.id !== did) }); toast('تم حذف المستند'); viewContract(cid); }
+  catch(e){ toast(e.message, 'err'); }
+}
+const docsList = c => (c.docs || []).length
+  ? c.docs.map(d => `<div class="doc-row"><div class="di">${ic(d.type.startsWith('image/') ? 'eye' : 'file')}</div><div style="flex:1;min-width:0"><b class="dn" title="${esc(d.name)}">${esc(d.name)}</b><div class="muted" style="font-size:12px"><span class="num">${fsize(d.size)}</span> · ${dateTxt(d.uploadedAt)}</div></div>
+      <button class="btn sm" data-act="openDoc" data-id="${c.id}" data-did="${d.id}">${ic('eye')} عرض</button>
+      <button class="btn sm ghost icon" title="تنزيل" data-act="dlDoc" data-id="${c.id}" data-did="${d.id}">${ic('download')}</button>
+      <button class="btn sm ghost icon dan" title="حذف" data-act="delDoc" data-id="${c.id}" data-did="${d.id}">${ic('trash')}</button></div>`).join('')
+  : `<div class="empty" style="padding:22px">${ic('clip')}<b>لا توجد مستندات</b>ارفع نسخة عقد الإيجار (PDF أو صورة)</div>`;
+
+/* ===================== منطق الأعمال ===================== */
+const settings = () => DB.settings.find(s => s.id === 'app') || {};
+const paidOf = p => r2((p.receipts || []).reduce((s, r) => s + (+r.amount || 0), 0));
+
+function contractState(c){
+  if (c.status === 'cancelled') return 'cancelled';
+  const t = todayISO();
+  if (t < c.start) return 'upcoming';
+  if (t > c.end) return 'ended';
+  return 'active';
+}
+const C_BADGE = { active:['b-ok','ساري'], upcoming:['b-info','لم يبدأ'], ended:['b-mut','منتهي'], cancelled:['b-bad','ملغي'] };
+
+function payState(p){
+  const paid = paidOf(p), t = todayISO();
+  if (paid >= p.amount - 0.005) return 'paid';
+  if (p.due < t) return 'overdue';
+  if (paid > 0) return 'partial';
+  if (daysBetween(t, p.due) <= 30) return 'soon';
+  return 'upcoming';
+}
+const P_BADGE = { paid:['b-ok','مدفوعة'], overdue:['b-bad','متأخرة'], partial:['b-info','مدفوعة جزئياً'], soon:['b-warn','مستحقة قريباً'], upcoming:['b-mut','قادمة'] };
+const badge = (map, k) => `<span class="badge ${map[k][0]}">${map[k][1]}</span>`;
+
+function buildSchedule(start, end, plan, annual, old = []){
+  plan = +plan || 1; annual = +annual || 0;
+  const months = Math.max(1, Math.round(daysBetween(start, addDays(end, 1)) / 30.4375));
+  const years = Math.max(1, Math.round(months / 12));
+  const step = 12 / plan, base = Math.floor(annual / plan * 100) / 100;
+  const out = [];
+  for (let i = 0; i < plan * years; i++){
+    const last = (i % plan) === plan - 1;
+    const amount = last ? r2(annual - base * (plan - 1)) : base;
+    out.push({ no: i + 1, due: addMonths(start, i * step), amount, receipts: (old[i] && old[i].receipts) || [] });
+  }
+  return out;
+}
+
+function contractTotals(c){
+  let total = 0, paid = 0, overdue = 0;
+  (c.payments || []).forEach(p => {
+    total += p.amount; paid += Math.min(paidOf(p), p.amount);
+    if (c.status !== 'cancelled' && payState(p) === 'overdue') overdue += p.amount - paidOf(p);
+  });
+  return { total: r2(total), paid: r2(paid), rem: r2(total - paid), overdue: r2(overdue) };
+}
+
+function activeContractOfUnit(unitId){
+  return DB.contracts.find(c => (c.unitIds||[]).includes(unitId) && contractState(c) === 'active');
+}
+const unitStatus = u => activeContractOfUnit(u.id) ? 'rented' : 'vacant';
+const U_BADGE = { rented:['b-ok','مؤجرة'], vacant:['b-warn','شاغرة'] };
+
+const propName = id => byId('properties', id)?.name || '—';
+const tenantName = id => byId('tenants', id)?.name || '—';
+const unitNames = c => (c.unitIds||[]).map(id => byId('units', id)?.name).filter(Boolean).join('، ') || '—';
+const ownerName = id => byId('owners', id)?.name || '—';
+const locHTML = v => !v ? '—' : /^https?:\/\//.test(v) ? `<a href="${esc(v)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">${ic('pin','style="width:14px;height:14px;vertical-align:-2px"')} الخريطة</a>` : esc(v);
+
+function waLink(phone, text){
+  let p = String(phone || '').replace(/\D/g, '');
+  if (p.startsWith('00')) p = p.slice(2);
+  if (p.startsWith('05')) p = '966' + p.slice(1);
+  else if (p.length === 9 && p.startsWith('5')) p = '966' + p;
+  return `https://wa.me/${p}?text=${encodeURIComponent(text)}`;
+}
+
+/* كل الدفعات بشكل مسطح */
+function allPayments(){
+  const out = [];
+  DB.contracts.forEach(c => {
+    if (c.status === 'cancelled') return;
+    (c.payments || []).forEach((p, idx) => out.push({ c, p, idx, state: payState(p), paid: paidOf(p), rem: r2(p.amount - paidOf(p)) }));
+  });
+  return out;
+}
+
+/* ===================== واجهة: حالة ===================== */
+const UI = {
+  page: 'dashboard',
+  dash: { prop:'', unit:'', scope:'active', year: new Date().getFullYear() },
+  properties: { q:'', owner:'' },
+  units: { q:'', prop:'', type:'', status:'' },
+  tenants: { q:'' },
+  contracts: { q:'', status:'', prop:'' },
+  payments: { q:'', status:'open', prop:'', month:'' },
+  owners: { q:'' },
+  offices: { q:'' },
+};
+
+const PAGES = {
+  dashboard: { t:'لوحة التحكم', i:'dash', sub:'نظرة عامة على الإيجارات والدفعات' },
+  contracts: { t:'العقود', i:'file', sub:'عقود الإيجار وجداول الدفعات', cnt:() => DB.contracts.filter(c => contractState(c)==='active').length },
+  payments:  { t:'الدفعات', i:'wallet', sub:'متابعة التحصيل والمتأخرات', cnt:() => allPayments().filter(x => x.state==='overdue').length || '' },
+  properties:{ t:'العقارات', i:'building', sub:'العقارات وملاكها', sec:'الأصول', cnt:() => DB.properties.length },
+  units:     { t:'الوحدات', i:'home', sub:'الفلل والأدوار والشقق والشاليهات والاستراحات', cnt:() => DB.units.length },
+  owners:    { t:'الملاك', i:'owner', sub:'أصحاب العقارات', cnt:() => DB.owners.length },
+  tenants:   { t:'المستأجرون', i:'users', sub:'بيانات المستأجرين وأرصدتهم', sec:'الأطراف', cnt:() => DB.tenants.length },
+  offices:   { t:'مكاتب التأجير', i:'office', sub:'المكاتب والوسطاء', cnt:() => DB.offices.length },
+  settings:  { t:'الإعدادات', i:'settings', sub:'إعدادات النظام والنسخ الاحتياطي', sec:'النظام' },
+};
+
+function renderMenu(){
+  $('#menu').innerHTML = Object.entries(PAGES).map(([k, p]) => {
+    const cnt = p.cnt ? p.cnt() : '';
+    return `${p.sec ? `<div class="sec">${p.sec}</div>` : ''}<a href="#${k}" class="${UI.page===k?'on':''}">${ic(p.i)}<span>${p.t}</span>${cnt!==''&&cnt!==undefined?`<span class="cnt num">${cnt}</span>`:''}</a>`;
+  }).join('');
+  $('#appName').textContent = settings().appName || 'إدارة الإيجارات';
+}
+
+/* ===================== مكوّنات ===================== */
+function table(cols, rows, rowAttr){
+  if (!rows.length) return '';
+  return `<div class="tbl-wrap"><table class="tbl"><thead><tr>${cols.map(c => `<th>${c.l}</th>`).join('')}</tr></thead><tbody>${
+    rows.map(r => `<tr ${rowAttr ? rowAttr(r) : ''}>${cols.map(c => `<td data-l="${esc(c.l)}" class="${c.cls||''}">${c.v(r)}</td>`).join('')}</tr>`).join('')
+  }</tbody></table></div>`;
+}
+const empty = (icon, title, sub='', btn='') => `<div class="empty">${ic(icon)}<b>${title}</b>${sub}${btn?`<div style="margin-top:12px">${btn}</div>`:''}</div>`;
+const progress = (paid, total) => { const pct = total ? Math.round(paid/total*100) : 0; return `<div class="progress"><div class="bar"><i style="width:${pct}%"></i></div><span class="num">${pct}%</span></div>`; };
+const opts = (list, sel, ph) => (ph!==undefined ? `<option value="">${ph}</option>` : '') + list.map(([v, t]) => `<option value="${esc(v)}" ${String(v)===String(sel)?'selected':''}>${esc(t)}</option>`).join('');
+const propOpts = sel => opts(DB.properties.map(p => [p.id, p.name]), sel, 'كل العقارات');
+
+/* ===================== المودال ===================== */
+function openModal({ title, body, foot = '', wide = false, onMount }){
+  const root = $('#modal-root');
+  root.innerHTML = `<div class="ov" data-act="ovClose"><div class="md ${wide?'wide':''}" role="dialog"><div class="md-h"><h2>${title}</h2><button class="btn icon ghost" data-act="closeModal">${ic('x')}</button></div><div class="md-b">${body}</div>${foot?`<div class="md-f">${foot}</div>`:''}</div></div>`;
+  document.body.style.overflow = 'hidden';
+  onMount && onMount(root.querySelector('.md'));
+  setTimeout(() => root.querySelector('.md-b input:not([type=hidden]):not([type=checkbox]):not([type=radio]), .md-b select')?.focus?.(), 50);
+}
+function closeModal(){ $('#modal-root').innerHTML = ''; document.body.style.overflow = ''; }
+
+/* ===================== النماذج العامة ===================== */
+const SPECS = {
+  owners: { name:'مالك', fields:[
+    { k:'name', l:'اسم المالك', req:1, full:1 },
+    { k:'idNumber', l:'رقم الهوية / السجل', ltr:1 },
+    { k:'phone', l:'رقم الجوال', ltr:1, type:'tel', ph:'05xxxxxxxx' },
+    { k:'email', l:'البريد الإلكتروني', ltr:1, type:'email' },
+    { k:'iban', l:'رقم الآيبان (IBAN)', ltr:1 },
+    { k:'notes', l:'ملاحظات', type:'textarea', full:1 } ]},
+  tenants: { name:'مستأجر', fields:[
+    { k:'name', l:'اسم المستأجر', req:1, full:1 },
+    { k:'idNumber', l:'رقم الهوية', req:1, ltr:1 },
+    { k:'phone', l:'رقم الجوال', req:1, ltr:1, type:'tel', ph:'05xxxxxxxx' },
+    { k:'nationality', l:'الجنسية' },
+    { k:'email', l:'البريد الإلكتروني', ltr:1, type:'email' },
+    { k:'notes', l:'ملاحظات', type:'textarea', full:1 } ]},
+  offices: { name:'مكتب تأجير', fields:[
+    { k:'name', l:'اسم المكتب', req:1, full:1 },
+    { k:'phone', l:'رقم التواصل', ltr:1, type:'tel' },
+    { k:'license', l:'رقم الترخيص / فال', ltr:1 },
+    { k:'commission', l:'نسبة العمولة %', type:'number', step:'0.01' },
+    { k:'contact', l:'اسم المسؤول' },
+    { k:'notes', l:'ملاحظات', type:'textarea', full:1 } ]},
+  properties: { name:'عقار', fields:[
+    { k:'name', l:'اسم العقار', req:1, full:1, ph:'مثال: عمارة النخيل' },
+    { k:'ownerId', l:'المالك', type:'select', src:() => DB.owners.map(o => [o.id, o.name]), ph:'اختر المالك', addCol:'owners' },
+    { k:'location', l:'الموقع', ph:'الحي / المدينة أو رابط خرائط' },
+    { k:'deedNumber', l:'رقم الصك', ltr:1 },
+    { k:'city', l:'المدينة' },
+    { s:'العدادات' },
+    { k:'waterMeter', l:'رقم عداد الماء', ltr:1 },
+    { k:'elecMeter', l:'رقم عداد الكهرباء', ltr:1 },
+    { k:'elecAccount', l:'رقم حساب الكهرباء', ltr:1 },
+    { k:'notes', l:'ملاحظات', type:'textarea', full:1 } ]},
+  units: { name:'وحدة', fields:[
+    { k:'name', l:'اسم الوحدة', req:1, ph:'مثال: شقة 3' },
+    { k:'type', l:'نوع الوحدة', req:1, type:'select', src:() => Object.entries(UNIT_TYPES), ph:'اختر النوع' },
+    { k:'propertyId', l:'العقار', req:1, type:'select', src:() => DB.properties.map(p => [p.id, p.name]), ph:'اختر العقار', addCol:'properties' },
+    { k:'location', l:'موقع الوحدة', ph:'الدور / الرقم أو رابط خرائط' },
+    { k:'rooms', l:'عدد الغرف', type:'number', min:0 },
+    { k:'area', l:'المساحة (م²)', type:'number', min:0, step:'0.01' },
+    { k:'rent', l:'الإيجار السنوي المقترح', type:'number', min:0, step:'0.01', hint:'يُستخدم تلقائياً عند إنشاء عقد' },
+    { s:'العدادات' },
+    { k:'waterMeter', l:'رقم عداد الماء', ltr:1 },
+    { k:'elecMeter', l:'رقم عداد الكهرباء', ltr:1 },
+    { k:'elecAccount', l:'رقم حساب الكهرباء', ltr:1 },
+    { k:'notes', l:'ملاحظات', type:'textarea', full:1 } ]},
+};
+
+function fieldHTML(f, v){
+  if (f.s) return `<div class="fsec">${f.s}</div>`;
+  const val = v ?? '';
+  const common = `class="in ${f.ltr?'ltr':''}" name="${f.k}" ${f.req?'required':''} ${f.ph?`placeholder="${esc(f.ph)}"`:''}`;
+  let input;
+  if (f.type === 'select') input = `<select ${common}>${opts(f.src(), val, f.ph || 'اختر')}</select>`;
+  else if (f.type === 'textarea') input = `<textarea ${common}>${esc(val)}</textarea>`;
+  else input = `<input ${common} type="${f.type||'text'}" value="${esc(val)}" ${f.type==='number'?'data-num="1" inputmode="decimal"':''} ${f.step?`step="${f.step}"`:''} ${f.min!==undefined?`min="${f.min}"`:''}>`;
+  const add = f.addCol ? ` <a href="#" data-act="quickAdd" data-col="${f.addCol}" data-target="${f.k}" style="font-size:12px;font-weight:400">+ إضافة جديد</a>` : '';
+  return `<div class="fld ${f.full?'full':''}"><label>${f.l}${f.req?' <em>*</em>':''}${add}</label>${input}${f.hint?`<div class="hint">${f.hint}</div>`:''}</div>`;
+}
+function readForm(form){
+  const o = {};
+  $$('[name]', form).forEach(el => {
+    if (el.type === 'checkbox' || el.type === 'radio') return;
+    o[el.name] = el.dataset.num ? (el.value === '' ? '' : +el.value) : el.value.trim();
+  });
+  return o;
+}
+
+function openEdit(col, id, preset = {}, after){
+  const spec = SPECS[col], item = id ? byId(col, id) : null;
+  const data = { ...(item || {}), ...preset };
+  openModal({
+    title: (item ? 'تعديل ' : 'إضافة ') + spec.name,
+    body: `<form class="form" id="ef" novalidate>${spec.fields.map(f => fieldHTML(f, data[f.k])).join('')}</form>`,
+    foot: `<button class="btn pri" data-act="saveEdit" data-col="${col}" data-id="${id||''}">${ic('check')} حفظ</button><button class="btn" data-act="closeModal">إلغاء</button>`,
+  });
+  UI._afterEdit = after || null;
+}
+async function saveEdit(col, id){
+  const form = $('#ef');
+  const bad = $$('[required]', form).find(el => !el.value.trim());
+  if (bad){ bad.focus(); toast('يرجى تعبئة الحقول المطلوبة', 'err'); return; }
+  const data = readForm(form);
+  if (col === 'tenants' && data.idNumber && DB.tenants.some(t => t.idNumber === data.idNumber && t.id !== id)){ toast('رقم الهوية مسجل لمستأجر آخر', 'err'); return; }
+  try {
+    let newId = id;
+    if (id) await store.update(col, id, data); else newId = await store.add(col, data);
+    toast('تم الحفظ');
+    const after = UI._afterEdit; UI._afterEdit = null;
+    closeModal();
+    after && after(newId);
+  } catch(e){ toast('تعذّر الحفظ: ' + e.message, 'err'); }
+}
+
+async function removeItem(col, id){
+  const blockers = {
+    owners: () => DB.properties.some(p => p.ownerId === id) && 'لا يمكن حذف المالك لارتباطه بعقارات',
+    properties: () => DB.units.some(u => u.propertyId === id) && 'احذف وحدات العقار أولاً',
+    units: () => DB.contracts.some(c => (c.unitIds||[]).includes(id)) && 'الوحدة مرتبطة بعقود — احذف العقود أولاً',
+    tenants: () => DB.contracts.some(c => c.tenantId === id) && 'المستأجر مرتبط بعقود',
+    offices: () => DB.contracts.some(c => c.officeId === id) && 'المكتب مرتبط بعقود',
+  };
+  const b = blockers[col]?.(); if (b){ toast(b, 'err'); return; }
+  if (!confirm('هل أنت متأكد من الحذف؟ لا يمكن التراجع.')) return;
+  try { await store.remove(col, id); closeModal(); toast('تم الحذف'); } catch(e){ toast(e.message, 'err'); }
+}
+
+/* ===================== الصفحات ===================== */
+const VIEWS = {};
+
+/* ---------- لوحة التحكم ---------- */
+VIEWS.dashboard = () => {
+  const f = UI.dash;
+  const unitsOfProp = f.prop ? DB.units.filter(u => u.propertyId === f.prop) : DB.units;
+  if (f.unit && !unitsOfProp.some(u => u.id === f.unit)) f.unit = '';
+  const unitSet = f.unit ? new Set([f.unit]) : f.prop ? new Set(unitsOfProp.map(u => u.id)) : null;
+  const share = c => { if (!unitSet) return 1; const ids = c.unitIds || []; return ids.length ? ids.filter(u => unitSet.has(u)).length / ids.length : 0; };
+  const inScope = DB.contracts.filter(c => c.status !== 'cancelled' && share(c) > 0);
+  const scoped = f.scope === 'active' ? inScope.filter(c => contractState(c) === 'active') : inScope;
+  const t = todayISO();
+
+  let total = 0, paid = 0, overdue = 0, overdueN = 0, soon = 0, soonN = 0;
+  scoped.forEach(c => { const s = share(c); (c.payments||[]).forEach(p => { total += p.amount*s; paid += Math.min(paidOf(p), p.amount)*s; }); });
+  const overdueRows = [], soonRows = [];
+  inScope.forEach(c => { const s = share(c); (c.payments||[]).forEach((p, idx) => {
+    const st = payState(p), rem = (p.amount - paidOf(p)) * s;
+    if (st === 'overdue'){ overdue += rem; overdueN++; overdueRows.push({ c, p, idx, rem }); }
+    else if (st !== 'paid' && daysBetween(t, p.due) <= 30 && p.due >= t){ soon += rem; soonN++; soonRows.push({ c, p, idx, rem }); }
+  }); });
+  const rem = total - paid;
+  const units = unitSet ? DB.units.filter(u => unitSet.has(u.id)) : DB.units;
+  const rented = units.filter(u => unitStatus(u) === 'rented').length;
+  const occ = units.length ? Math.round(rented / units.length * 100) : 0;
+  const pct = total ? Math.round(paid / total * 100) : 0;
+
+  // بيانات الرسم الشهري
+  const months = MONTHS.map(() => ({ due:0, paid:0 }));
+  inScope.forEach(c => { const s = share(c); (c.payments||[]).forEach(p => { const d = parseISO(p.due); if (d.getFullYear() === +f.year){ months[d.getMonth()].due += p.amount*s; months[d.getMonth()].paid += Math.min(paidOf(p), p.amount)*s; } }); });
+  const years = new Set([new Date().getFullYear()]);
+  DB.contracts.forEach(c => (c.payments||[]).forEach(p => years.add(parseISO(p.due).getFullYear())));
+
+  const expiring = inScope.filter(c => contractState(c) === 'active' && daysBetween(t, c.end) <= 60).sort((a,b) => a.end.localeCompare(b.end));
+
+  const byType = Object.entries(UNIT_TYPES).map(([k, n]) => { const us = units.filter(u => u.type === k); return { n, total: us.length, rented: us.filter(u => unitStatus(u)==='rented').length }; }).filter(x => x.total);
+
+  overdueRows.sort((a,b) => a.p.due.localeCompare(b.p.due));
+  soonRows.sort((a,b) => a.p.due.localeCompare(b.p.due));
+
+  const payRow = (r, late) => `<tr class="click" data-act="viewContract" data-id="${r.c.id}">
+      <td data-l="المستأجر"><div class="t">${esc(tenantName(r.c.tenantId))}</div><div class="sm">${esc(unitNames(r.c))}</div></td>
+      <td data-l="الاستحقاق">${dateTxt(r.p.due)}${late ? `<div class="sm" style="color:var(--bad)">متأخرة <span class="num">${daysBetween(r.p.due, t)}</span> يوم</div>` : (r.p.due === t ? `<div class="sm" style="color:var(--warn)">مستحقة اليوم</div>` : `<div class="sm">بعد <span class="num">${daysBetween(t, r.p.due)}</span> يوم</div>`)}</td>
+      <td data-l="المتبقي" class="t">${money(r.rem)}</td>
+      <td class="acts" data-l=""><button class="btn sm" data-act="pay" data-id="${r.c.id}" data-idx="${r.idx}">${ic('cash')} تسجيل</button>
+      ${late && byId('tenants', r.c.tenantId)?.phone ? `<a class="btn sm ghost wa" target="_blank" rel="noopener" href="${waLink(byId('tenants', r.c.tenantId).phone, `السلام عليكم ${tenantName(r.c.tenantId)}، نود تذكيركم بالدفعة رقم ${r.p.no} من عقد الإيجار (${unitNames(r.c)}) بمبلغ ${moneyT(r.rem)} المستحقة بتاريخ ${r.p.due}. شاكرين تعاونكم.`)}" onclick="event.stopPropagation()" title="تذكير واتساب">${ic('wa')}</a>` : ''}</td></tr>`;
+
+  if (!DB.units.length && !DB.contracts.length) return `
+    <div class="card" style="padding:10px">${empty('home', 'ابدأ بإضافة بياناتك', '<div>أضف المالك ثم العقار ثم الوحدات، وبعدها أنشئ عقود الإيجار.</div>',
+      `<button class="btn pri" data-act="new" data-col="properties">${ic('plus')} إضافة عقار</button> <button class="btn" data-act="demo">تحميل بيانات تجريبية</button>`)}</div>`;
+
+  const maxV = Math.max(...months.map(m => m.due), 1);
+  const nice = (() => { const p = Math.pow(10, Math.floor(Math.log10(maxV))); return Math.ceil(maxV * 1.08 / p) * p; })();
+  const cm = new Date().getMonth(), cy = new Date().getFullYear();
+
+  return `
+  <div class="filters">
+    <select class="in" data-f="dash.prop">${propOpts(f.prop)}</select>
+    <select class="in" data-f="dash.unit">${opts(unitsOfProp.map(u => [u.id, u.name + (f.prop ? '' : ' · ' + propName(u.propertyId))]), f.unit, 'كل الوحدات')}</select>
+    <div class="chips"><button class="${f.scope==='active'?'on':''}" data-act="setF" data-k="dash.scope" data-v="active">العقود السارية</button><button class="${f.scope==='all'?'on':''}" data-act="setF" data-k="dash.scope" data-v="all">كل العقود</button></div>
+  </div>
+  ${overdueN ? `<div class="alert-strip">${ic('alert')}<span>يوجد <b class="num">${overdueN}</b> دفعة متأخرة بإجمالي <b>${moneyT(overdue)}</b></span><a class="btn sm" href="#payments" data-act="gotoOverdue">عرض المتأخرات</a></div>` : ''}
+  <div class="grid kpis">
+    <div class="card kpi"><div class="l"><i class="dot" style="background:#94a3a0"></i>إجمالي قيمة العقود</div><div class="v">${money(total)}</div><div class="s"><span class="num">${scoped.length}</span> عقد ${f.scope==='active'?'ساري':''}</div></div>
+    <div class="card kpi"><div class="l"><i class="dot" style="background:#0d9488"></i>المدفوع</div><div class="v">${money(paid)}</div><div class="s">نسبة التحصيل <span class="num">${pct}%</span></div></div>
+    <div class="card kpi"><div class="l"><i class="dot" style="background:#b7791f"></i>المتبقي</div><div class="v">${money(rem)}</div><div class="s">مستحق خلال 30 يوم: ${moneyT(soon)}</div></div>
+    <div class="card kpi ${overdue>0?'alert':''}"><div class="l"><i class="dot" style="background:var(--bad)"></i>المتأخرات</div><div class="v">${money(overdue)}</div><div class="s"><span class="num">${overdueN}</span> دفعة متأخرة</div></div>
+  </div>
+
+  <div class="grid two" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h"><h3>التحصيل الشهري</h3><div class="legend" style="margin-inline-start:auto"><span><i style="background:#0d9488"></i>المدفوع</span><span><i style="background:#b7791f"></i>غير المدفوع</span></div>
+        <select class="in" data-f="dash.year" style="width:auto;min-height:32px;padding:4px 10px">${opts([...years].sort().map(y => [y, y]), f.year)}</select></div>
+      <div class="card-b">
+        <div class="chart" id="mchart">
+          <div class="yax num">${[4,3,2,1,0].map(i => `<span>${compact(nice * i / 4)}</span>`).join('')}</div>
+          <div class="plot">
+            <div class="gls">${[0,1,2,3,4].map(i => `<div class="gl ${i===0?'base':''}" style="bottom:${i*25}%"></div>`).join('')}</div>
+            <div class="cols">${months.map((m, i) => {
+              const hp = m.paid / nice * 100, hr = (m.due - m.paid) / nice * 100;
+              return `<div class="col ${+f.year===cy && i===cm ? 'now':''}" data-m="${i}" data-due="${r2(m.due)}" data-paid="${r2(m.paid)}">
+                <div class="stack" style="height:${Math.min(100, hp + hr)}%">${hr > 0.01 ? `<div class="seg rem" style="flex:${hr}"></div>` : ''}${hp > 0.01 ? `<div class="seg paid" style="flex:${hp}"></div>` : ''}</div>
+                <span class="ml"><span class="l">${MONTHS[i]}</span><span class="s num">${i+1}</span></span></div>`;
+            }).join('')}</div>
+            <div class="tip" id="ctip"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><h3>نسبة التحصيل والإشغال</h3></div>
+      <div class="card-b">
+        <div class="ringwrap">
+          <div class="ring">${ringSVG(pct)}<div class="c"><div><b class="num">${pct}%</b><small>محصّل</small></div></div></div>
+          <div class="rl">
+            <div><span><i style="background:#0d9488"></i>المدفوع</span><b>${money(paid)}</b></div>
+            <div><span><i style="background:#b7791f"></i>المتبقي</span><b>${money(rem)}</b></div>
+            <div><span><i style="background:var(--bad)"></i>منه متأخر</span><b>${money(overdue)}</b></div>
+          </div>
+        </div>
+        <div style="margin-top:18px;border-top:1px solid var(--line2);padding-top:14px">
+          <div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:8px"><span>نسبة الإشغال</span><b><span class="num">${rented}</span> من <span class="num">${units.length}</span> وحدة · <span class="num">${occ}%</span></b></div>
+          <div class="bar"><i style="width:${occ}%"></i></div>
+          ${byType.map(x => `<div class="trow"><span>${x.n}</span><div class="bar"><i style="width:${Math.round(x.rented/x.total*100)}%"></i></div><span class="muted num">${x.rented}/${x.total}</span></div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid half" style="margin-top:16px">
+    <div class="card list-card">
+      <div class="card-h" style="padding-bottom:12px"><h3>الدفعات المتأخرة</h3><span class="badge b-bad num" style="margin-inline-start:auto">${overdueN}</span></div>
+      ${overdueRows.length ? `<div class="tbl-wrap"><table class="tbl"><tbody>${overdueRows.slice(0, 7).map(r => payRow(r, true)).join('')}</tbody></table></div>` : empty('check', 'لا توجد متأخرات', 'جميع الدفعات المستحقة مسددة')}
+    </div>
+    <div class="card list-card">
+      <div class="card-h" style="padding-bottom:12px"><h3>مستحقة خلال 30 يوماً</h3><span class="badge b-warn num" style="margin-inline-start:auto">${soonN}</span></div>
+      ${soonRows.length ? `<div class="tbl-wrap"><table class="tbl"><tbody>${soonRows.slice(0, 7).map(r => payRow(r, false)).join('')}</tbody></table></div>` : empty('cal', 'لا توجد دفعات قريبة')}
+    </div>
+  </div>
+
+  <div class="card list-card" style="margin-top:16px">
+    <div class="card-h" style="padding-bottom:12px"><h3>عقود تنتهي خلال 60 يوماً</h3><span class="badge b-info num" style="margin-inline-start:auto">${expiring.length}</span></div>
+    ${expiring.length ? table([
+      { l:'العقد', v: c => `<span class="t num">${esc(c.number)}</span>` },
+      { l:'المستأجر', v: c => esc(tenantName(c.tenantId)) },
+      { l:'الوحدات', v: c => esc(unitNames(c)) },
+      { l:'تاريخ الانتهاء', v: c => `${dateTxt(c.end)} <span class="sm">(بعد <span class="num">${daysBetween(t, c.end)}</span> يوم)</span>` },
+      { l:'المتبقي', v: c => money(contractTotals(c).rem) },
+      { l:'', cls:'acts', v: c => `<button class="btn sm" data-act="renew" data-id="${c.id}">تجديد</button>` },
+    ], expiring, c => `class="click" data-act="viewContract" data-id="${c.id}"`) : empty('file', 'لا توجد عقود قريبة الانتهاء')}
+  </div>`;
+};
+
+function ringSVG(pct){
+  const R = 56, C = 2 * Math.PI * R, off = C * (1 - pct / 100);
+  return `<svg viewBox="0 0 132 132" width="132" height="132" style="transform:rotate(-90deg)"><circle cx="66" cy="66" r="${R}" fill="none" stroke="#b7791f" stroke-opacity=".9" stroke-width="12"/><circle cx="66" cy="66" r="${R}" fill="none" stroke="#0d9488" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${off}"/></svg>`;
+}
+
+function bindChart(){
+  const ch = $('#mchart'); if (!ch) return;
+  const tip = $('#ctip');
+  const show = col => {
+    const m = +col.dataset.m, due = +col.dataset.due, paid = +col.dataset.paid;
+    tip.innerHTML = `<b>${MONTHS[m]} ${UI.dash.year}</b><div><span><i style="background:#0d9488"></i>المدفوع</span><span class="num">${fmt(paid)}</span></div><div><span><i style="background:#b7791f"></i>غير المدفوع</span><span class="num">${fmt(due-paid)}</span></div><div style="border-top:1px solid rgba(255,255,255,.15);margin-top:4px;padding-top:4px"><span>الإجمالي المستحق</span><span class="num">${fmt(due)}</span></div>`;
+    const pr = ch.querySelector('.plot').getBoundingClientRect(), cr = col.getBoundingClientRect();
+    tip.style.display = 'block';
+    let x = cr.left - pr.left + cr.width / 2;
+    const w = tip.offsetWidth; x = Math.max(w/2, Math.min(pr.width - w/2, x));
+    tip.style.left = (x - w) + 'px'; tip.style.top = '8px'; tip.style.transform = 'translateX(50%)';
+  };
+  ch.addEventListener('mouseover', e => { const c = e.target.closest('.col'); if (c) show(c); });
+  ch.addEventListener('click', e => { const c = e.target.closest('.col'); if (c) show(c); });
+  ch.addEventListener('mouseleave', () => tip.style.display = 'none');
+}
+
+/* ---------- العقارات ---------- */
+VIEWS.properties = () => {
+  const f = UI.properties;
+  const rows = DB.properties.filter(p => {
+    const o = byId('owners', p.ownerId) || {};
+    return (!f.owner || p.ownerId === f.owner) && match(f.q, p.name, p.location, p.city, p.deedNumber, o.name, o.idNumber, o.phone, p.waterMeter, p.elecMeter, p.elecAccount);
+  });
+  return `
+  <div class="filters">
+    <div class="search">${ic('search')}<input class="in" id="q-prop" data-f="properties.q" value="${esc(f.q)}" placeholder="ابحث باسم العقار، الموقع، اسم المالك أو هويته أو جواله…"></div>
+    <select class="in" data-f="properties.owner">${opts(DB.owners.map(o => [o.id, o.name]), f.owner, 'كل الملاك')}</select>
+  </div>
+  ${rows.length ? `<div class="cards">${rows.map(p => {
+    const us = DB.units.filter(u => u.propertyId === p.id), rn = us.filter(u => unitStatus(u)==='rented').length;
+    return `<div class="card ecard" data-act="viewProperty" data-id="${p.id}">
+      <div class="hd"><div class="av">${ic('building')}</div><div style="flex:1;min-width:0"><h4>${esc(p.name)}</h4><div class="muted" style="font-size:13px">${locHTML(p.location)}${p.city?' · '+esc(p.city):''}</div></div></div>
+      <div class="meta">
+        <div>المالك<b>${esc(ownerName(p.ownerId))}</b></div>
+        <div>الوحدات<b><span class="num">${us.length}</span> وحدة</b></div>
+        <div>عداد الماء<b class="num">${esc(p.waterMeter||'—')}</b></div>
+        <div>عداد الكهرباء<b class="num">${esc(p.elecMeter||'—')}</b></div>
+      </div>
+      <div class="ft"><span class="muted">الإشغال</span><div class="bar" style="flex:1"><i style="width:${us.length?rn/us.length*100:0}%"></i></div><span class="num">${rn}/${us.length}</span></div>
+    </div>`;
+  }).join('')}</div>` : `<div class="card">${empty('building', DB.properties.length ? 'لا توجد نتائج' : 'لا توجد عقارات بعد', '', DB.properties.length ? '' : `<button class="btn pri" data-act="new" data-col="properties">${ic('plus')} إضافة عقار</button>`)}</div>`}`;
+};
+
+function viewProperty(id){
+  const p = byId('properties', id); if (!p) return;
+  const o = byId('owners', p.ownerId);
+  const us = DB.units.filter(u => u.propertyId === id);
+  openModal({ title: esc(p.name), wide: true,
+    body: `<div class="info">
+      <div><small>المالك</small><b>${o ? `<a href="#" data-act="viewOwner" data-id="${o.id}">${esc(o.name)}</a>` : '—'}</b></div>
+      <div><small>الموقع</small><b>${locHTML(p.location)}</b></div>
+      <div><small>رقم الصك</small><b class="num">${esc(p.deedNumber||'—')}</b></div>
+      <div><small>رقم عداد الماء</small><b class="num">${esc(p.waterMeter||'—')}</b></div>
+      <div><small>رقم عداد الكهرباء</small><b class="num">${esc(p.elecMeter||'—')}</b></div>
+      <div><small>رقم حساب الكهرباء</small><b class="num">${esc(p.elecAccount||'—')}</b></div>
+    </div>
+    ${p.notes ? `<div class="note" style="margin-bottom:14px">${esc(p.notes)}</div>` : ''}
+    <div style="display:flex;align-items:center;margin-bottom:8px"><b>الوحدات (<span class="num">${us.length}</span>)</b><button class="btn sm" style="margin-inline-start:auto" data-act="new" data-col="units" data-prop="${id}">${ic('plus')} إضافة وحدة</button></div>
+    <div class="card list-card">${us.length ? unitsTable(us) : empty('home', 'لا توجد وحدات في هذا العقار')}</div>`,
+    foot: `<button class="btn" data-act="edit" data-col="properties" data-id="${id}">${ic('edit')} تعديل</button><button class="btn" data-act="dashFilter" data-prop="${id}">${ic('dash')} لوحة العقار</button><span class="sp"></span><button class="btn dan" data-act="del" data-col="properties" data-id="${id}">${ic('trash')} حذف</button>`
+  });
+}
+
+/* ---------- الوحدات ---------- */
+function unitsTable(list){
+  return table([
+    { l:'الوحدة', v: u => `<div class="t">${esc(u.name)}</div><div class="sm">${esc(UNIT_TYPES[u.type]||'')}</div>` },
+    { l:'العقار', v: u => esc(propName(u.propertyId)) },
+    { l:'الغرف', v: u => `<span class="num">${u.rooms ?? '—'}</span>` },
+    { l:'المساحة', v: u => u.area ? `<span class="num">${fmt(u.area)}</span> م²` : '—' },
+    { l:'المستأجر الحالي', v: u => { const c = activeContractOfUnit(u.id); return c ? esc(tenantName(c.tenantId)) + `<div class="sm">حتى ${dateTxt(c.end)}</div>` : '<span class="muted">—</span>'; } },
+    { l:'الحالة', v: u => badge(U_BADGE, unitStatus(u)) },
+  ], list, u => `class="click" data-act="viewUnit" data-id="${u.id}"`);
+}
+VIEWS.units = () => {
+  const f = UI.units;
+  const rows = DB.units.filter(u => (!f.prop || u.propertyId === f.prop) && (!f.type || u.type === f.type) && (!f.status || unitStatus(u) === f.status)
+    && match(f.q, u.name, u.location, propName(u.propertyId), u.waterMeter, u.elecMeter, u.elecAccount, (activeContractOfUnit(u.id) ? tenantName(activeContractOfUnit(u.id).tenantId) : '')));
+  return `
+  <div class="filters">
+    <div class="search">${ic('search')}<input class="in" id="q-units" data-f="units.q" value="${esc(f.q)}" placeholder="ابحث باسم الوحدة، رقم العداد، المستأجر…"></div>
+    <select class="in" data-f="units.prop">${propOpts(f.prop)}</select>
+    <select class="in" data-f="units.type">${opts(Object.entries(UNIT_TYPES), f.type, 'كل الأنواع')}</select>
+    <select class="in" data-f="units.status">${opts([['rented','مؤجرة'],['vacant','شاغرة']], f.status, 'كل الحالات')}</select>
+  </div>
+  <div class="card list-card">${rows.length ? unitsTable(rows) : empty('home', DB.units.length ? 'لا توجد نتائج' : 'لا توجد وحدات بعد', DB.properties.length ? '' : '<div>أضف عقاراً أولاً ثم أضف وحداته</div>', `<button class="btn pri" data-act="new" data-col="units">${ic('plus')} إضافة وحدة</button>`)}</div>`;
+};
+
+function viewUnit(id){
+  const u = byId('units', id); if (!u) return;
+  const p = byId('properties', u.propertyId) || {};
+  const cs = DB.contracts.filter(c => (c.unitIds||[]).includes(id)).sort((a,b) => b.start.localeCompare(a.start));
+  const st = unitStatus(u);
+  openModal({ title: `${esc(u.name)} ${badge(U_BADGE, st)}`, wide: true,
+    body: `<div class="info">
+      <div><small>النوع</small><b>${esc(UNIT_TYPES[u.type]||'—')}</b></div>
+      <div><small>العقار</small><b><a href="#" data-act="viewProperty" data-id="${p.id||''}">${esc(p.name||'—')}</a></b></div>
+      <div><small>الموقع</small><b>${locHTML(u.location || p.location)}</b></div>
+      <div><small>عدد الغرف</small><b class="num">${u.rooms ?? '—'}</b></div>
+      <div><small>المساحة</small><b>${u.area ? `<span class="num">${fmt(u.area)}</span> م²` : '—'}</b></div>
+      <div><small>الإيجار السنوي المقترح</small><b>${u.rent ? money(u.rent) : '—'}</b></div>
+      <div><small>رقم عداد الماء</small><b class="num">${esc(u.waterMeter || p.waterMeter || '—')}</b></div>
+      <div><small>رقم عداد الكهرباء</small><b class="num">${esc(u.elecMeter || p.elecMeter || '—')}</b></div>
+      <div><small>رقم حساب الكهرباء</small><b class="num">${esc(u.elecAccount || p.elecAccount || '—')}</b></div>
+    </div>
+    ${u.notes ? `<div class="note" style="margin-bottom:14px">${esc(u.notes)}</div>` : ''}
+    <b style="display:block;margin-bottom:8px">سجل العقود</b>
+    <div class="card list-card">${cs.length ? contractsTable(cs) : empty('file', 'لا توجد عقود لهذه الوحدة')}</div>`,
+    foot: `${st==='vacant' ? `<button class="btn pri" data-act="newContract" data-unit="${id}">${ic('file')} إنشاء عقد</button>` : ''}<button class="btn" data-act="edit" data-col="units" data-id="${id}">${ic('edit')} تعديل</button><span class="sp"></span><button class="btn dan" data-act="del" data-col="units" data-id="${id}">${ic('trash')} حذف</button>`
+  });
+}
+
+/* ---------- الملاك ---------- */
+VIEWS.owners = () => {
+  const f = UI.owners;
+  const rows = DB.owners.filter(o => match(f.q, o.name, o.idNumber, o.phone, o.email, ...DB.properties.filter(p => p.ownerId === o.id).map(p => p.name)));
+  return `
+  <div class="filters"><div class="search">${ic('search')}<input class="in" id="q-own" data-f="owners.q" value="${esc(f.q)}" placeholder="ابحث بالاسم أو رقم الهوية أو الجوال أو اسم العقار…"></div></div>
+  <div class="card list-card">${rows.length ? table([
+    { l:'المالك', v: o => `<div class="t">${esc(o.name)}</div><div class="sm num">${esc(o.idNumber||'')}</div>` },
+    { l:'الجوال', v: o => `<span class="num">${esc(o.phone||'—')}</span>` },
+    { l:'العقارات', v: o => { const ps = DB.properties.filter(p => p.ownerId === o.id); return ps.length ? ps.map(p => `<span class="tag">${esc(p.name)}</span>`).join('') : '<span class="muted">—</span>'; } },
+    { l:'الوحدات', v: o => { const us = DB.units.filter(u => byId('properties', u.propertyId)?.ownerId === o.id); return `<span class="num">${us.filter(u=>unitStatus(u)==='rented').length}/${us.length}</span> مؤجرة`; } },
+  ], rows, o => `class="click" data-act="viewOwner" data-id="${o.id}"`) : empty('owner', DB.owners.length ? 'لا توجد نتائج' : 'لا يوجد ملاك بعد', '', `<button class="btn pri" data-act="new" data-col="owners">${ic('plus')} إضافة مالك</button>`)}</div>`;
+};
+
+function viewOwner(id){
+  const o = byId('owners', id); if (!o) return;
+  const ps = DB.properties.filter(p => p.ownerId === id);
+  const pids = new Set(ps.map(p => p.id));
+  const uids = new Set(DB.units.filter(u => pids.has(u.propertyId)).map(u => u.id));
+  let total = 0, paid = 0;
+  DB.contracts.filter(c => c.status !== 'cancelled' && contractState(c) === 'active').forEach(c => {
+    const ids = c.unitIds || []; const s = ids.length ? ids.filter(x => uids.has(x)).length / ids.length : 0;
+    if (!s) return; const t = contractTotals(c); total += t.total * s; paid += t.paid * s;
+  });
+  openModal({ title: esc(o.name), wide: true,
+    body: `<div class="info">
+      <div><small>رقم الهوية</small><b class="num">${esc(o.idNumber||'—')}</b></div>
+      <div><small>الجوال</small><b class="num">${esc(o.phone||'—')}</b></div>
+      <div><small>الآيبان</small><b class="num">${esc(o.iban||'—')}</b></div>
+      <div><small>عدد العقارات</small><b class="num">${ps.length}</b></div>
+      <div><small>قيمة العقود السارية</small><b>${money(total)}</b></div>
+      <div><small>المحصّل منها</small><b>${money(paid)}</b></div>
+    </div>
+    <b style="display:block;margin-bottom:8px">العقارات</b>
+    <div class="card list-card">${ps.length ? table([
+      { l:'العقار', v: p => `<span class="t">${esc(p.name)}</span>` },
+      { l:'الموقع', v: p => locHTML(p.location) },
+      { l:'الوحدات', v: p => { const us = DB.units.filter(u => u.propertyId === p.id); return `<span class="num">${us.filter(u=>unitStatus(u)==='rented').length}/${us.length}</span> مؤجرة`; } },
+    ], ps, p => `class="click" data-act="viewProperty" data-id="${p.id}"`) : empty('building', 'لا توجد عقارات لهذا المالك')}</div>`,
+    foot: `<button class="btn" data-act="edit" data-col="owners" data-id="${id}">${ic('edit')} تعديل</button><button class="btn" data-act="new" data-col="properties" data-owner="${id}">${ic('plus')} عقار جديد</button><span class="sp"></span><button class="btn dan" data-act="del" data-col="owners" data-id="${id}">${ic('trash')} حذف</button>`
+  });
+}
+
+/* ---------- المستأجرون ---------- */
+VIEWS.tenants = () => {
+  const f = UI.tenants;
+  const rows = DB.tenants.filter(t => match(f.q, t.name, t.idNumber, t.phone, t.email));
+  const bal = t => { let rem = 0, ov = 0; DB.contracts.filter(c => c.tenantId === t.id && c.status !== 'cancelled').forEach(c => { const x = contractTotals(c); if (contractState(c) === 'active') rem += x.rem; ov += x.overdue; }); return { rem, ov }; };
+  return `
+  <div class="filters"><div class="search">${ic('search')}<input class="in" id="q-ten" data-f="tenants.q" value="${esc(f.q)}" placeholder="ابحث بالاسم أو رقم الهوية أو الجوال…"></div></div>
+  <div class="card list-card">${rows.length ? table([
+    { l:'المستأجر', v: t => `<div class="t">${esc(t.name)}</div><div class="sm">${esc(t.nationality||'')}</div>` },
+    { l:'رقم الهوية', v: t => `<span class="num">${esc(t.idNumber||'—')}</span>` },
+    { l:'الجوال', v: t => `<span class="num">${esc(t.phone||'—')}</span>` },
+    { l:'العقود السارية', v: t => { const cs = DB.contracts.filter(c => c.tenantId === t.id && contractState(c) === 'active'); return cs.length ? cs.map(c => `<span class="tag">${esc(unitNames(c))}</span>`).join('') : '<span class="muted">—</span>'; } },
+    { l:'المتبقي', v: t => money(bal(t).rem) },
+    { l:'المتأخر', v: t => { const o = bal(t).ov; return o > 0 ? `<span style="color:var(--bad);font-weight:600">${moneyT(o)}</span>` : '<span class="muted">—</span>'; } },
+  ], rows, t => `class="click" data-act="viewTenant" data-id="${t.id}"`) : empty('users', DB.tenants.length ? 'لا توجد نتائج' : 'لا يوجد مستأجرون بعد', '', `<button class="btn pri" data-act="new" data-col="tenants">${ic('plus')} إضافة مستأجر</button>`)}</div>`;
+};
+
+function viewTenant(id){
+  const t = byId('tenants', id); if (!t) return;
+  const cs = DB.contracts.filter(c => c.tenantId === id).sort((a,b) => b.start.localeCompare(a.start));
+  openModal({ title: esc(t.name), wide: true,
+    body: `<div class="info">
+      <div><small>رقم الهوية</small><b class="num">${esc(t.idNumber||'—')}</b></div>
+      <div><small>الجوال</small><b class="num">${esc(t.phone||'—')}</b></div>
+      <div><small>الجنسية</small><b>${esc(t.nationality||'—')}</b></div>
+    </div>
+    ${t.notes ? `<div class="note" style="margin-bottom:14px">${esc(t.notes)}</div>` : ''}
+    <b style="display:block;margin-bottom:8px">العقود</b>
+    <div class="card list-card">${cs.length ? contractsTable(cs) : empty('file', 'لا توجد عقود')}</div>`,
+    foot: `<button class="btn pri" data-act="newContract" data-tenant="${id}">${ic('file')} عقد جديد</button><button class="btn" data-act="edit" data-col="tenants" data-id="${id}">${ic('edit')} تعديل</button>${t.phone ? `<a class="btn wa" target="_blank" rel="noopener" href="${waLink(t.phone, `السلام عليكم ${t.name}`)}">${ic('wa')} واتساب</a>` : ''}<span class="sp"></span><button class="btn dan" data-act="del" data-col="tenants" data-id="${id}">${ic('trash')} حذف</button>`
+  });
+}
+
+/* ---------- مكاتب التأجير ---------- */
+VIEWS.offices = () => {
+  const f = UI.offices;
+  const rows = DB.offices.filter(o => match(f.q, o.name, o.phone, o.license, o.contact));
+  return `
+  <div class="filters"><div class="search">${ic('search')}<input class="in" id="q-off" data-f="offices.q" value="${esc(f.q)}" placeholder="ابحث باسم المكتب أو الترخيص…"></div></div>
+  <div class="card list-card">${rows.length ? table([
+    { l:'المكتب', v: o => `<div class="t">${esc(o.name)}</div><div class="sm">${esc(o.contact||'')}</div>` },
+    { l:'التواصل', v: o => `<span class="num">${esc(o.phone||'—')}</span>` },
+    { l:'الترخيص', v: o => `<span class="num">${esc(o.license||'—')}</span>` },
+    { l:'العمولة', v: o => o.commission ? `<span class="num">${o.commission}%</span>` : '—' },
+    { l:'العقود', v: o => `<span class="num">${DB.contracts.filter(c => c.officeId === o.id).length}</span>` },
+    { l:'', cls:'acts', v: o => `<button class="btn sm ghost" data-act="edit" data-col="offices" data-id="${o.id}">${ic('edit')}</button><button class="btn sm ghost dan" data-act="del" data-col="offices" data-id="${o.id}">${ic('trash')}</button>` },
+  ], rows) : empty('office', DB.offices.length ? 'لا توجد نتائج' : 'لا توجد مكاتب بعد', '', `<button class="btn pri" data-act="new" data-col="offices">${ic('plus')} إضافة مكتب</button>`)}</div>`;
+};
+
+/* ---------- العقود ---------- */
+function contractsTable(list){
+  return table([
+    { l:'رقم العقد', v: c => `<span class="t num">${esc(c.ejarNumber || c.number || '—')}</span>${(c.docs||[]).length ? ` ${ic('clip', 'class="i clip"')}` : ''}<div class="sm">${c.ejarNumber ? `<span class="num">${esc(c.number)}</span> · ` : ''}${PLANS[c.plan]}</div>` },
+    { l:'المستأجر', v: c => esc(tenantName(c.tenantId)) },
+    { l:'الوحدات', v: c => `${esc(unitNames(c))}<div class="sm">${esc([...new Set((c.unitIds||[]).map(u => propName(byId('units', u)?.propertyId)))].join('، '))}</div>` },
+    { l:'المدة', v: c => `${dateTxt(c.start)}<div class="sm">إلى ${dateTxt(c.end)}</div>` },
+    { l:'الإيجار السنوي', v: c => money(c.annual) },
+    { l:'التحصيل', v: c => { const t = contractTotals(c); return `<div style="min-width:120px">${progress(t.paid, t.total)}<div class="sm">متبقي ${moneyT(t.rem)}</div></div>`; } },
+    { l:'الحالة', v: c => badge(C_BADGE, contractState(c)) + (contractTotals(c).overdue > 0 ? ` <span class="badge b-bad">متأخر</span>` : '') },
+  ], list, c => `class="click" data-act="viewContract" data-id="${c.id}"`);
+}
+VIEWS.contracts = () => {
+  const f = UI.contracts;
+  const rows = DB.contracts.filter(c => {
+    const st = contractState(c);
+    if (f.status === 'overdue' ? contractTotals(c).overdue <= 0 : (f.status && st !== f.status)) return false;
+    if (f.prop && !(c.unitIds||[]).some(u => byId('units', u)?.propertyId === f.prop)) return false;
+    const t = byId('tenants', c.tenantId) || {};
+    return match(f.q, c.number, c.ejarNumber, t.name, t.idNumber, t.phone, unitNames(c), byId('offices', c.officeId)?.name);
+  }).sort((a,b) => (b.start||'').localeCompare(a.start||''));
+  return `
+  <div class="filters">
+    <div class="search">${ic('search')}<input class="in" id="q-con" data-f="contracts.q" value="${esc(f.q)}" placeholder="ابحث برقم العقد، المستأجر، الوحدة، المكتب…"></div>
+    <select class="in" data-f="contracts.prop">${propOpts(f.prop)}</select>
+    <select class="in" data-f="contracts.status">${opts([['active','ساري'],['upcoming','لم يبدأ'],['ended','منتهي'],['cancelled','ملغي'],['overdue','عليه متأخرات']], f.status, 'كل الحالات')}</select>
+  </div>
+  <div class="card list-card">${rows.length ? contractsTable(rows) : empty('file', DB.contracts.length ? 'لا توجد نتائج' : 'لا توجد عقود بعد', '', `<button class="btn pri" data-act="newContract">${ic('plus')} عقد جديد</button>`)}</div>`;
+};
+
+function nextContractNo(){
+  const y = new Date().getFullYear();
+  const n = DB.contracts.filter(c => String(c.number||'').startsWith(`C-${y}-`)).map(c => +String(c.number).split('-')[2] || 0);
+  return `C-${y}-${String((n.length ? Math.max(...n) : 0) + 1).padStart(3, '0')}`;
+}
+
+function openContractForm(id, preset = {}){
+  const c = id ? byId('contracts', id) : null;
+  const s = settings();
+  const start0 = todayISO();
+  const d = c ? { ...c, ...preset } : { number: nextContractNo(), plan: 4, start: start0, end: addDays(addMonths(start0, 12), -1), officeId: s.defaultOfficeId || '', unitIds: [], annual: '', deposit: '', ...preset };
+  const autoAnnual = !c && !preset.annual;
+  if (!c && preset.unitIds && !preset.annual) d.annual = preset.unitIds.reduce((s, u) => s + (+byId('units', u)?.rent || 0), 0) || '';
+
+  const grouped = DB.properties.map(p => ({ p, us: DB.units.filter(u => u.propertyId === p.id) })).filter(g => g.us.length);
+  const unitPick = grouped.map(g => `<div class="grp">${esc(g.p.name)}</div>${g.us.map(u => {
+    const ac = activeContractOfUnit(u.id), busy = ac && ac.id !== id;
+    return `<label data-s="${esc(norm(u.name + ' ' + g.p.name))}"><input type="checkbox" name="u" value="${u.id}" ${d.unitIds.includes(u.id)?'checked':''}><span>${esc(u.name)} <small class="muted">· ${esc(UNIT_TYPES[u.type]||'')}</small></span>${busy ? `<span class="badge b-ok">مؤجرة</span>` : `<span class="badge b-warn">شاغرة</span>`}</label>`;
+  }).join('')}`).join('');
+
+  openModal({ title: c ? 'تعديل العقد' : 'عقد إيجار جديد', wide: true,
+    body: `<form class="form" id="cf" novalidate>
+      <div class="fsec">الأطراف</div>
+      <div class="fld"><label>رقم عقد الإيجار</label><input class="in ltr" name="ejarNumber" value="${esc(d.ejarNumber||'')}" placeholder="رقم العقد في منصة إيجار" inputmode="numeric"></div>
+      <div class="fld"><label>الرقم المرجعي (داخلي) <em>*</em></label><input class="in ltr" name="number" value="${esc(d.number)}" required></div>
+      <div class="fld"><label>مكتب التأجير <a href="#" data-act="quickAdd" data-col="offices" data-target="officeId" style="font-size:12px;font-weight:400">+ إضافة جديد</a></label><select class="in" name="officeId">${opts(DB.offices.map(o => [o.id, o.name]), d.officeId, 'بدون مكتب')}</select></div>
+      <div class="fld"><label>المستأجر <em>*</em> <a href="#" data-act="quickAdd" data-col="tenants" data-target="tenantId" style="font-size:12px;font-weight:400">+ مستأجر جديد</a></label><select class="in" name="tenantId" required>${opts(DB.tenants.map(t => [t.id, `${t.name} — ${t.idNumber||''}`]), d.tenantId, 'اختر المستأجر')}</select></div>
+      <div class="fld full"><label>الوحدات المؤجرة <em>*</em></label>
+        ${grouped.length ? `<input class="in" id="uSearch" placeholder="بحث في الوحدات…" style="margin-bottom:8px"><div class="unit-pick">${unitPick}</div>` : `<div class="note">لا توجد وحدات. أضف عقاراً ووحدات أولاً.</div>`}</div>
+      <div class="fsec">المدة والمبالغ</div>
+      <div class="fld"><label>تاريخ البداية <em>*</em></label><input class="in" type="date" name="start" value="${esc(d.start)}" required></div>
+      <div class="fld"><label>تاريخ النهاية <em>*</em></label><input class="in" type="date" name="end" value="${esc(d.end)}" required><div class="hint">تُحسب تلقائياً سنة من تاريخ البداية</div></div>
+      <div class="fld"><label>قيمة الإيجار السنوي (ر.س) <em>*</em></label><input class="in" type="number" name="annual" data-num="1" min="0" step="0.01" inputmode="decimal" value="${esc(d.annual)}" required></div>
+      <div class="fld"><label>مبلغ التأمين (اختياري)</label><input class="in" type="number" name="deposit" data-num="1" min="0" step="0.01" inputmode="decimal" value="${esc(d.deposit)}"></div>
+      <div class="fld full"><label>نظام الدفع <em>*</em></label><div class="seg-pick">${Object.entries(PLANS).map(([k, t]) => `<input type="radio" name="plan" id="pl${k}" value="${k}" ${+d.plan===+k?'checked':''}><label for="pl${k}"><b>${t}</b><small class="muted">${PLAN_SUB[k]}</small></label>`).join('')}</div></div>
+      <div class="fld full"><label>ملاحظات</label><textarea class="in" name="notes">${esc(d.notes||'')}</textarea></div>
+      <div class="fld full"><label>مستند عقد الإيجار ${c && (c.docs||[]).length ? `<small class="muted">(مرفق <span class="num">${c.docs.length}</span> — يمكنك إضافة المزيد)</small>` : ''}</label><input class="in" type="file" id="cfFiles" multiple accept="${DOC_ACCEPT}" style="padding:7px"><div class="hint">PDF أو صورة، بحد أقصى 10MB للملف. ويمكنك رفعه لاحقاً من صفحة العقد.</div></div>
+      <div class="fsec">جدول الدفعات</div>
+      <div class="full" id="schedPrev"></div>
+    </form>`,
+    foot: `<button class="btn pri" data-act="saveContract" data-id="${id||''}">${ic('check')} حفظ العقد</button><button class="btn" data-act="closeModal">إلغاء</button>`,
+    onMount: md => {
+      const form = $('#cf', md);
+      let endAuto = !c, annualAuto = autoAnnual;
+      const prev = () => {
+        const v = readContractForm(form);
+        const el = $('#schedPrev', md);
+        if (!v.start || !v.end || v.end <= v.start || !v.annual){ el.innerHTML = '<div class="muted" style="font-size:13px">أدخل التواريخ والقيمة لعرض جدول الدفعات</div>'; return; }
+        const sch = buildSchedule(v.start, v.end, v.plan, v.annual, c ? c.payments : []);
+        el.innerHTML = `<div class="card list-card">${table([
+          { l:'#', v: p => `<span class="num">${p.no}</span>` },
+          { l:'تاريخ الاستحقاق', v: p => dateTxt(p.due) },
+          { l:'المبلغ', v: p => money(p.amount) },
+          { l:'المدفوع', v: p => paidOf(p) ? money(paidOf(p)) : '<span class="muted">—</span>' },
+        ], sch)}</div><div class="hint" style="margin-top:6px">إجمالي العقد: <b>${moneyT(sch.reduce((s,p)=>s+p.amount,0))}</b> على <span class="num">${sch.length}</span> دفعة</div>`;
+      };
+      form.addEventListener('input', e => {
+        if (e.target.name === 'end') endAuto = false;
+        if (e.target.name === 'annual') annualAuto = false;
+        if (e.target.name === 'start' && endAuto && e.target.value) form.end.value = addDays(addMonths(e.target.value, 12), -1);
+        if (e.target.name === 'u' && annualAuto){ const sum = $$('input[name=u]:checked', form).reduce((s, x) => s + (+byId('units', x.value)?.rent || 0), 0); form.annual.value = sum || ''; }
+        if (e.target.id === 'uSearch'){ const q = norm(e.target.value); $$('.unit-pick label', form).forEach(l => l.style.display = l.dataset.s.includes(q) ? '' : 'none'); return; }
+        prev();
+      });
+      form.addEventListener('change', prev);
+      prev();
+    }
+  });
+}
+function readContractForm(form){
+  const v = readForm(form);
+  v.unitIds = $$('input[name=u]:checked', form).map(x => x.value);
+  v.plan = +($('input[name=plan]:checked', form)?.value || 1);
+  delete v.u;
+  return v;
+}
+async function saveContract(id){
+  const form = $('#cf'); const v = readContractForm(form);
+  if (!v.number) return toast('أدخل رقم العقد', 'err');
+  if (!v.tenantId) return toast('اختر المستأجر', 'err');
+  if (!v.unitIds.length) return toast('اختر وحدة واحدة على الأقل', 'err');
+  if (!v.start || !v.end || v.end <= v.start) return toast('تحقق من تواريخ العقد', 'err');
+  if (!(+v.annual > 0)) return toast('أدخل قيمة الإيجار السنوي', 'err');
+  if (DB.contracts.some(c => c.number === v.number && c.id !== id)) return toast('الرقم المرجعي مستخدم مسبقاً', 'err');
+  if (v.ejarNumber && DB.contracts.some(c => c.ejarNumber === v.ejarNumber && c.id !== id)) return toast('رقم عقد الإيجار مسجل لعقد آخر', 'err');
+  const clash = DB.contracts.filter(c => c.id !== id && c.status !== 'cancelled' && c.start <= v.end && c.end >= v.start && (c.unitIds||[]).some(u => v.unitIds.includes(u)));
+  if (clash.length && !confirm(`تنبيه: الوحدات المختارة مرتبطة بعقد آخر في نفس الفترة (${clash.map(c => c.number).join('، ')}).\nهل تريد المتابعة؟`)) return;
+  const old = id ? byId('contracts', id) : null;
+  if (old){
+    const changed = old.start !== v.start || old.end !== v.end || +old.plan !== +v.plan || +old.annual !== +v.annual;
+    if (changed && (old.payments||[]).some(p => paidOf(p) > 0) && !confirm('تغيير المدة أو القيمة أو نظام الدفع سيعيد توليد جدول الدفعات مع الإبقاء على المبالغ المسجلة حسب ترتيب الدفعة. متابعة؟')) return;
+    v.payments = changed ? buildSchedule(v.start, v.end, v.plan, v.annual, old.payments) : old.payments;
+  } else {
+    v.payments = buildSchedule(v.start, v.end, v.plan, v.annual);
+    v.status = 'active';
+  }
+  try {
+    let nid = id;
+    if (id) await store.update('contracts', id, v); else nid = await store.add('contracts', v);
+    const files = [...($('#cfFiles')?.files || [])];
+    toast('تم حفظ العقد'); closeModal(); viewContract(nid);
+    if (files.length) handleUpload(nid, files);
+  } catch(e){ toast('تعذّر الحفظ: ' + e.message, 'err'); }
+}
+
+function viewContract(id){
+  const c = byId('contracts', id); if (!c) return;
+  const t = byId('tenants', c.tenantId) || {}, o = byId('offices', c.officeId);
+  const tot = contractTotals(c), st = contractState(c);
+  openModal({ title: `عقد <span class="num">${esc(c.ejarNumber || c.number)}</span> ${badge(C_BADGE, st)}`, wide: true,
+    body: `<div class="info">
+      <div><small>المستأجر</small><b><a href="#" data-act="viewTenant" data-id="${t.id||''}">${esc(t.name||'—')}</a></b><div class="muted num" style="font-size:12px">${esc(t.idNumber||'')} · ${esc(t.phone||'')}</div></div>
+      <div><small>الوحدات</small><b>${(c.unitIds||[]).map(u => { const x = byId('units', u); return x ? `<a href="#" data-act="viewUnit" data-id="${u}">${esc(x.name)}</a> <small class="muted">(${esc(propName(x.propertyId))})</small>` : ''; }).join('<br>')}</b></div>
+      <div><small>مكتب التأجير</small><b>${esc(o?.name || '—')}</b></div>
+      <div><small>رقم عقد الإيجار</small><b class="num">${esc(c.ejarNumber || '—')}</b></div>
+      <div><small>الرقم المرجعي</small><b class="num">${esc(c.number || '—')}</b></div>
+      <div><small>المستندات</small><b>${(c.docs||[]).length ? `<span class="num">${c.docs.length}</span> مرفق` : '<span class="muted">لا يوجد</span>'}</b></div>
+      <div><small>مدة العقد</small><b>${dateTxt(c.start)} ← ${dateTxt(c.end)}</b></div>
+      <div><small>نظام الدفع</small><b>${PLANS[c.plan]} <small class="muted">(${PLAN_SUB[c.plan]})</small></b></div>
+      <div><small>الإيجار السنوي</small><b>${money(c.annual)}</b>${c.deposit ? `<div class="muted" style="font-size:12px">تأمين: ${moneyT(c.deposit)}</div>` : ''}</div>
+    </div>
+    <div class="grid kpis" style="margin-bottom:14px">
+      <div class="card kpi"><div class="l">إجمالي العقد</div><div class="v" style="font-size:19px">${money(tot.total)}</div></div>
+      <div class="card kpi"><div class="l"><i class="dot" style="background:#0d9488"></i>المدفوع</div><div class="v" style="font-size:19px">${money(tot.paid)}</div></div>
+      <div class="card kpi"><div class="l"><i class="dot" style="background:#b7791f"></i>المتبقي</div><div class="v" style="font-size:19px">${money(tot.rem)}</div></div>
+      <div class="card kpi ${tot.overdue>0?'alert':''}"><div class="l"><i class="dot" style="background:var(--bad)"></i>المتأخر</div><div class="v" style="font-size:19px">${money(tot.overdue)}</div></div>
+    </div>
+    ${progress(tot.paid, tot.total)}
+    ${c.notes ? `<div class="note" style="margin-top:12px">${esc(c.notes)}</div>` : ''}
+    <div style="display:flex;align-items:center;margin:16px 0 8px"><b>مستندات العقد</b><label class="btn sm" style="margin-inline-start:auto;cursor:pointer">${ic('upload')} رفع مستند<input type="file" hidden multiple accept="${DOC_ACCEPT}" data-upload="${c.id}"></label></div>
+    <div class="card list-card" id="docList">${docsList(c)}</div>
+    <b style="display:block;margin:16px 0 8px">جدول الدفعات</b>
+    <div class="card list-card">${table([
+      { l:'#', v: p => `<span class="num t">${p.no}</span>` },
+      { l:'الاستحقاق', v: p => dateTxt(p.due) },
+      { l:'المبلغ', v: p => money(p.amount) },
+      { l:'المدفوع', v: p => paidOf(p) ? money(paidOf(p)) : '<span class="muted">—</span>' },
+      { l:'المتبقي', v: p => { const r = r2(p.amount - paidOf(p)); return r > 0 ? money(r) : '<span class="muted">—</span>'; } },
+      { l:'الحالة', v: p => c.status === 'cancelled' && payState(p) !== 'paid' ? '<span class="badge b-mut">ملغاة</span>' : badge(P_BADGE, payState(p)) },
+      { l:'', cls:'acts', v: p => `<button class="btn sm ${payState(p)==='paid'?'ghost':''}" data-act="pay" data-id="${c.id}" data-idx="${p.no-1}">${payState(p)==='paid' ? 'التفاصيل' : ic('cash') + ' تسجيل دفعة'}</button>` },
+    ], c.payments || [])}</div>`,
+    foot: `<button class="btn" data-act="editContract" data-id="${id}">${ic('edit')} تعديل</button><button class="btn" data-act="printContract" data-id="${id}">${ic('print')} طباعة</button>${st !== 'cancelled' ? `<button class="btn" data-act="renew" data-id="${id}">تجديد</button>` : ''}<span class="sp"></span>${st === 'cancelled' ? `<button class="btn" data-act="reactivate" data-id="${id}">إعادة تفعيل</button>` : `<button class="btn dan" data-act="cancelContract" data-id="${id}">إلغاء العقد</button>`}<button class="btn dan icon" title="حذف" data-act="delContract" data-id="${id}">${ic('trash')}</button>`
+  });
+}
+
+/* ---------- تسجيل الدفعات ---------- */
+function openPay(cid, idx){
+  const c = byId('contracts', cid); const p = c?.payments?.[idx]; if (!p) return;
+  const rem = r2(p.amount - paidOf(p));
+  const t = byId('tenants', c.tenantId) || {};
+  openModal({ title: `الدفعة رقم <span class="num">${p.no}</span> — عقد <span class="num">${esc(c.number)}</span>`,
+    body: `<div class="info" style="grid-template-columns:repeat(3,1fr)">
+      <div><small>تاريخ الاستحقاق</small><b>${dateTxt(p.due)}</b></div>
+      <div><small>مبلغ الدفعة</small><b>${money(p.amount)}</b></div>
+      <div><small>المتبقي</small><b style="color:${rem>0?'var(--bad)':'var(--ok)'}">${money(rem)}</b></div>
+    </div>
+    <div class="muted" style="font-size:13px;margin-bottom:12px">${esc(t.name||'')} · ${esc(unitNames(c))}</div>
+    ${rem > 0 ? `<form class="form" id="pf">
+      <div class="fld"><label>المبلغ المدفوع <em>*</em></label><input class="in" type="number" name="amount" data-num="1" step="0.01" min="0.01" max="${rem}" value="${rem}" inputmode="decimal" required></div>
+      <div class="fld"><label>تاريخ الدفع <em>*</em></label><input class="in" type="date" name="date" value="${todayISO()}" required></div>
+      <div class="fld"><label>طريقة الدفع</label><select class="in" name="method">${opts(METHODS.map(m => [m, m]), METHODS[0])}</select></div>
+      <div class="fld"><label>رقم المرجع / الإيصال</label><input class="in ltr" name="ref"></div>
+      <div class="fld full"><label>ملاحظة</label><input class="in" name="note"></div>
+    </form>` : `<div class="note" style="background:var(--ok-soft);border-color:#bfe5cb;color:var(--ok)">${ic('check','style="vertical-align:-4px"')} هذه الدفعة مسددة بالكامل</div>`}
+    ${(p.receipts||[]).length ? `<div class="receipts"><b style="font-size:13.5px">سجل السداد</b>${p.receipts.map(r => `<div class="r">${ic('cash')}<div style="flex:1"><b>${money(r.amount)}</b> <span class="muted">· ${dateTxt(r.date)} · ${esc(r.method||'')}${r.ref ? ` · <span class="num">${esc(r.ref)}</span>` : ''}</span>${r.note ? `<div class="muted" style="font-size:12px">${esc(r.note)}</div>` : ''}</div><button class="btn sm ghost" title="سند قبض" data-act="printReceipt" data-id="${cid}" data-idx="${idx}" data-rid="${r.id}">${ic('print')}</button><button class="btn sm ghost dan" title="حذف" data-act="delReceipt" data-id="${cid}" data-idx="${idx}" data-rid="${r.id}">${ic('undo')}</button></div>`).join('')}</div>` : ''}`,
+    foot: `${rem > 0 ? `<button class="btn pri" data-act="savePay" data-id="${cid}" data-idx="${idx}">${ic('check')} تسجيل الدفعة</button>` : ''}<button class="btn" data-act="viewContract" data-id="${cid}">عرض العقد</button>`
+  });
+}
+async function savePay(cid, idx){
+  const c = byId('contracts', cid); const p = c.payments[idx];
+  const v = readForm($('#pf'));
+  const rem = r2(p.amount - paidOf(p));
+  if (!(v.amount > 0)) return toast('أدخل مبلغاً صحيحاً', 'err');
+  if (v.amount > rem + 0.005) return toast('المبلغ أكبر من المتبقي على الدفعة', 'err');
+  if (!v.date) return toast('أدخل تاريخ الدفع', 'err');
+  const payments = clean(c.payments);
+  payments[idx].receipts = [...(payments[idx].receipts||[]), { id: uid(), amount: r2(v.amount), date: v.date, method: v.method, ref: v.ref, note: v.note }];
+  try { await store.update('contracts', cid, { payments }); toast('تم تسجيل الدفعة'); openPay(cid, idx); }
+  catch(e){ toast(e.message, 'err'); }
+}
+async function delReceipt(cid, idx, rid){
+  if (!confirm('حذف عملية السداد هذه؟')) return;
+  const c = byId('contracts', cid); const payments = clean(c.payments);
+  payments[idx].receipts = (payments[idx].receipts||[]).filter(r => r.id !== rid);
+  await store.update('contracts', cid, { payments }); toast('تم الحذف'); openPay(cid, idx);
+}
+
+VIEWS.payments = () => {
+  const f = UI.payments, t = todayISO();
+  let rows = allPayments().filter(x => {
+    if (f.status === 'open' && x.state === 'paid') return false;
+    if (f.status && f.status !== 'open' && x.state !== f.status) return false;
+    if (f.prop && !(x.c.unitIds||[]).some(u => byId('units', u)?.propertyId === f.prop)) return false;
+    if (f.month && !x.p.due.startsWith(f.month)) return false;
+    const tn = byId('tenants', x.c.tenantId) || {};
+    return match(f.q, tn.name, tn.idNumber, tn.phone, x.c.number, unitNames(x.c));
+  }).sort((a,b) => a.p.due.localeCompare(b.p.due));
+  const sum = rows.reduce((s, x) => ({ a: s.a + x.p.amount, p: s.p + Math.min(x.paid, x.p.amount), r: s.r + Math.max(0, x.rem) }), { a:0, p:0, r:0 });
+  const chip = (v, l) => `<button class="${f.status===v?'on':''}" data-act="setF" data-k="payments.status" data-v="${v}">${l}</button>`;
+  return `
+  <div class="filters">
+    <div class="chips" style="flex-wrap:wrap">${chip('open','غير مسددة')}${chip('overdue','متأخرة')}${chip('soon','خلال 30 يوم')}${chip('partial','جزئية')}${chip('paid','مدفوعة')}${chip('','الكل')}</div>
+  </div>
+  <div class="filters">
+    <div class="search">${ic('search')}<input class="in" id="q-pay" data-f="payments.q" value="${esc(f.q)}" placeholder="ابحث بالمستأجر أو رقم العقد أو الوحدة…"></div>
+    <select class="in" data-f="payments.prop">${propOpts(f.prop)}</select>
+    <input class="in" type="month" data-f="payments.month" value="${esc(f.month)}" style="width:auto" title="شهر الاستحقاق">
+  </div>
+  <div class="grid kpis" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px">
+    <div class="card kpi"><div class="l">إجمالي الدفعات (<span class="num">${rows.length}</span>)</div><div class="v" style="font-size:20px">${money(sum.a)}</div></div>
+    <div class="card kpi"><div class="l"><i class="dot" style="background:#0d9488"></i>المدفوع</div><div class="v" style="font-size:20px">${money(sum.p)}</div></div>
+    <div class="card kpi"><div class="l"><i class="dot" style="background:#b7791f"></i>المتبقي</div><div class="v" style="font-size:20px">${money(sum.r)}</div></div>
+  </div>
+  <div class="card list-card">${rows.length ? table([
+    { l:'المستأجر', v: x => `<div class="t">${esc(tenantName(x.c.tenantId))}</div><div class="sm">${esc(unitNames(x.c))}</div>` },
+    { l:'العقد / الدفعة', v: x => `<span class="num">${esc(x.c.number)}</span><div class="sm">دفعة <span class="num">${x.p.no}</span> من <span class="num">${x.c.payments.length}</span></div>` },
+    { l:'الاستحقاق', v: x => dateTxt(x.p.due) + (x.state === 'overdue' ? `<div class="sm" style="color:var(--bad)">متأخرة <span class="num">${daysBetween(x.p.due, t)}</span> يوم</div>` : '') },
+    { l:'المبلغ', v: x => money(x.p.amount) },
+    { l:'المدفوع', v: x => x.paid ? money(x.paid) : '<span class="muted">—</span>' },
+    { l:'المتبقي', v: x => x.rem > 0 ? `<b>${money(x.rem)}</b>` : '<span class="muted">—</span>' },
+    { l:'الحالة', v: x => badge(P_BADGE, x.state) },
+    { l:'', cls:'acts', v: x => `<button class="btn sm" data-act="pay" data-id="${x.c.id}" data-idx="${x.idx}">${x.state==='paid' ? 'التفاصيل' : ic('cash') + ' تسجيل'}</button>` },
+  ], rows, x => `class="click" data-act="pay" data-id="${x.c.id}" data-idx="${x.idx}"`) : empty('wallet', 'لا توجد دفعات مطابقة')}</div>`;
+};
+
+/* ---------- الإعدادات ---------- */
+VIEWS.settings = () => {
+  const s = settings();
+  const fb = store.mode === 'firebase';
+  return `
+  <div class="grid half">
+    <div class="card"><div class="card-h"><h3>إعدادات عامة</h3></div><div class="card-b">
+      <form class="form" id="sf" style="grid-template-columns:1fr">
+        <div class="fld"><label>اسم النظام / الشركة</label><input class="in" name="appName" value="${esc(s.appName||'')}" placeholder="إدارة الإيجارات"></div>
+        <div class="fld"><label>مكتب التأجير الافتراضي للعقود الجديدة</label><select class="in" name="defaultOfficeId">${opts(DB.offices.map(o => [o.id, o.name]), s.defaultOfficeId, 'بدون')}</select></div>
+        <div><button class="btn pri" data-act="saveSettings">${ic('check')} حفظ</button></div>
+      </form>
+    </div></div>
+    <div class="card"><div class="card-h"><h3>قاعدة البيانات</h3></div><div class="card-b">
+      <p style="margin-top:0">${fb ? `<span class="badge b-ok">متصل بـ Firebase</span> البيانات محفوظة سحابياً ومتزامنة بين جميع الأجهزة.` : `<span class="badge b-warn">الوضع التجريبي</span> البيانات محفوظة في هذا المتصفح فقط. لربط النظام بـ Firebase عدّل <code>FIREBASE_CONFIG</code> في ملف <code>index.html</code> (راجع ملف الشرح).`}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-act="exportData">${ic('download')} تصدير نسخة احتياطية</button>
+        <label class="btn">${ic('upload')} استيراد نسخة<input type="file" accept=".json" id="importFile" hidden></label>
+        <button class="btn" data-act="demo">تحميل بيانات تجريبية</button>
+        <button class="btn dan" data-act="wipe">${ic('trash')} مسح كل البيانات</button>
+      </div>
+      <div class="hint" style="margin-top:10px">ملاحظة: النسخة الاحتياطية تشمل البيانات فقط، أما ملفات المستندات فتبقى محفوظة في قاعدة البيانات.</div>
+      <div class="hint" style="margin-top:6px">عدد السجلات: ${['owners','properties','units','tenants','offices','contracts'].map(c => `${PAGES[c].t} <span class="num">${DB[c].length}</span>`).join(' · ')}</div>
+    </div></div>
+  </div>`;
+};
+
+/* ---------- الطباعة ---------- */
+function printContract(id){
+  const c = byId('contracts', id); const t = byId('tenants', c.tenantId) || {}, o = byId('offices', c.officeId) || {};
+  const tot = contractTotals(c);
+  $('#print-area').innerHTML = `
+    <div class="p-head"><div><h1>عقد إيجار رقم ${esc(c.ejarNumber || c.number)}</h1>${c.ejarNumber ? `<div>الرقم المرجعي: ${esc(c.number)}</div>` : ''}<div>${esc(settings().appName || '')}</div></div><div>تاريخ الطباعة: ${todayISO()}</div></div>
+    <div class="p-grid">
+      <div><b>المستأجر:</b> ${esc(t.name||'')}</div><div><b>رقم الهوية:</b> ${esc(t.idNumber||'')}</div>
+      <div><b>الجوال:</b> ${esc(t.phone||'')}</div><div><b>مكتب التأجير:</b> ${esc(o.name||'—')}</div>
+      <div><b>بداية العقد:</b> ${c.start}</div><div><b>نهاية العقد:</b> ${c.end}</div>
+      <div><b>الإيجار السنوي:</b> ${moneyT(c.annual)}</div><div><b>نظام الدفع:</b> ${PLANS[c.plan]} (${PLAN_SUB[c.plan]})</div>
+      ${c.deposit ? `<div><b>التأمين:</b> ${moneyT(c.deposit)}</div>` : ''}
+    </div>
+    <h3>الوحدات</h3>
+    <table><tr><th>الوحدة</th><th>النوع</th><th>العقار</th><th>الغرف</th><th>المساحة</th><th>عداد الماء</th><th>عداد الكهرباء</th><th>حساب الكهرباء</th></tr>
+    ${(c.unitIds||[]).map(id => { const u = byId('units', id) || {}; const p = byId('properties', u.propertyId) || {}; return `<tr><td>${esc(u.name)}</td><td>${UNIT_TYPES[u.type]||''}</td><td>${esc(p.name||'')}</td><td>${u.rooms??''}</td><td>${u.area??''}</td><td>${esc(u.waterMeter||p.waterMeter||'')}</td><td>${esc(u.elecMeter||p.elecMeter||'')}</td><td>${esc(u.elecAccount||p.elecAccount||'')}</td></tr>`; }).join('')}</table>
+    <h3>جدول الدفعات</h3>
+    <table><tr><th>#</th><th>تاريخ الاستحقاق</th><th>المبلغ</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th></tr>
+    ${c.payments.map(p => `<tr><td>${p.no}</td><td>${p.due}</td><td>${fmt(p.amount)}</td><td>${fmt(paidOf(p))}</td><td>${fmt(p.amount - paidOf(p))}</td><td>${P_BADGE[payState(p)][1]}</td></tr>`).join('')}
+    <tr><th colspan="2">الإجمالي</th><th>${fmt(tot.total)}</th><th>${fmt(tot.paid)}</th><th>${fmt(tot.rem)}</th><th></th></tr></table>
+    ${c.notes ? `<p><b>ملاحظات:</b> ${esc(c.notes)}</p>` : ''}
+    <div class="p-sign"><div>توقيع المؤجر</div><div>توقيع المستأجر</div></div>`;
+  window.print();
+}
+function printReceipt(cid, idx, rid){
+  const c = byId('contracts', cid); const p = c.payments[idx]; const r = p.receipts.find(x => x.id === rid); const t = byId('tenants', c.tenantId) || {};
+  $('#print-area').innerHTML = `
+    <div class="p-head"><div><h1>سند قبض</h1><div>${esc(settings().appName || '')}</div></div><div>رقم: ${esc(r.ref || r.id.slice(-6).toUpperCase())}<br>التاريخ: ${r.date}</div></div>
+    <div class="p-grid" style="font-size:14px;gap:10px 20px">
+      <div><b>استلمنا من:</b> ${esc(t.name||'')}</div><div><b>رقم الهوية:</b> ${esc(t.idNumber||'')}</div>
+      <div><b>مبلغ وقدره:</b> ${moneyT(r.amount)}</div><div><b>طريقة الدفع:</b> ${esc(r.method||'')}</div>
+      <div><b>وذلك عن:</b> الدفعة رقم ${p.no} من عقد ${esc(c.number)}</div><div><b>الوحدات:</b> ${esc(unitNames(c))}</div>
+      <div><b>تاريخ الاستحقاق:</b> ${p.due}</div><div><b>المتبقي على الدفعة:</b> ${moneyT(p.amount - paidOf(p))}</div>
+    </div>
+    ${r.note ? `<p>${esc(r.note)}</p>` : ''}
+    <div class="p-sign"><div>المستلم</div><div>الختم</div></div>`;
+  window.print();
+}
+
+/* ===================== بيانات تجريبية ===================== */
+function demoData(){
+  const T = todayISO(), id = () => uid();
+  const o1 = id(), o2 = id(), of1 = id(), of2 = id();
+  const p1 = id(), p2 = id(), p3 = id();
+  const U = Array.from({ length: 10 }, id);
+  const tn = Array.from({ length: 7 }, id);
+  const owners = [
+    { id:o1, name:'عبدالله بن محمد السالم', idNumber:'1023456789', phone:'0501234567', iban:'SA0380000000608010167519' },
+    { id:o2, name:'نورة بنت سعد العتيبي', idNumber:'1098765432', phone:'0559876543' } ];
+  const offices = [
+    { id:of1, name:'مكتب الديار العقاري', phone:'0112345678', license:'1100012345', commission:2.5, contact:'خالد' },
+    { id:of2, name:'مكتب الوسيط الأول', phone:'0126543210', license:'1100067890', commission:2 } ];
+  const properties = [
+    { id:p1, name:'عمارة النخيل', ownerId:o1, location:'حي النرجس، الرياض', city:'الرياض', deedNumber:'310105012345', waterMeter:'W-55120', elecMeter:'E-889210', elecAccount:'30012345678' },
+    { id:p2, name:'مجمع الريم السكني', ownerId:o1, location:'حي الياسمين، الرياض', city:'الرياض', waterMeter:'W-55890', elecMeter:'E-889777', elecAccount:'30012349999' },
+    { id:p3, name:'منتجع شاطئ الدانة', ownerId:o2, location:'درة العروس، جدة', city:'جدة', waterMeter:'W-71002', elecMeter:'E-120034', elecAccount:'30098761111' } ];
+  const units = [
+    { id:U[0], name:'شقة 1', type:'apartment', propertyId:p1, location:'الدور الأرضي', rooms:3, area:140, rent:36000, waterMeter:'W-55120-1', elecMeter:'E-889211', elecAccount:'30012345671' },
+    { id:U[1], name:'شقة 2', type:'apartment', propertyId:p1, location:'الدور الأول', rooms:3, area:140, rent:38000, elecMeter:'E-889212', elecAccount:'30012345672' },
+    { id:U[2], name:'شقة 3', type:'apartment', propertyId:p1, location:'الدور الأول', rooms:2, area:110, rent:30000, elecMeter:'E-889213', elecAccount:'30012345673' },
+    { id:U[3], name:'الدور العلوي', type:'floor', propertyId:p1, location:'الدور الثاني', rooms:5, area:260, rent:55000, elecMeter:'E-889214', elecAccount:'30012345674' },
+    { id:U[4], name:'فلة A', type:'villa', propertyId:p2, rooms:6, area:420, rent:95000, waterMeter:'W-55890-A', elecMeter:'E-889778', elecAccount:'30012349991' },
+    { id:U[5], name:'فلة B', type:'villa', propertyId:p2, rooms:6, area:420, rent:95000, waterMeter:'W-55890-B', elecMeter:'E-889779', elecAccount:'30012349992' },
+    { id:U[6], name:'دور أرضي - فلة C', type:'floor', propertyId:p2, rooms:4, area:210, rent:48000, elecMeter:'E-889780', elecAccount:'30012349993' },
+    { id:U[7], name:'شاليه اللؤلؤ', type:'chalet', propertyId:p3, rooms:2, area:180, rent:60000, elecMeter:'E-120035', elecAccount:'30098761112' },
+    { id:U[8], name:'شاليه المرجان', type:'chalet', propertyId:p3, rooms:3, area:220, rent:72000, elecMeter:'E-120036', elecAccount:'30098761113' },
+    { id:U[9], name:'استراحة الدانة', type:'rest', propertyId:p3, rooms:4, area:900, rent:85000, waterMeter:'W-71002-R', elecMeter:'E-120037', elecAccount:'30098761114' } ];
+  const tenants = [
+    { id:tn[0], name:'فهد عبدالرحمن القحطاني', idNumber:'1045678912', phone:'0532221111', nationality:'سعودي' },
+    { id:tn[1], name:'سارة خالد الدوسري', idNumber:'1056789123', phone:'0543332222', nationality:'سعودية' },
+    { id:tn[2], name:'محمد أحمد الزهراني', idNumber:'1067891234', phone:'0554443333', nationality:'سعودي' },
+    { id:tn[3], name:'شركة أفق للتقنية', idNumber:'7001234567', phone:'0565554444', nationality:'سجل تجاري' },
+    { id:tn[4], name:'عمر يوسف الشهري', idNumber:'1078912345', phone:'0576665555', nationality:'سعودي' },
+    { id:tn[5], name:'ريم ناصر المطيري', idNumber:'1089123456', phone:'0587776666', nationality:'سعودية' },
+    { id:tn[6], name:'أحمد علي الغامدي', idNumber:'1091234567', phone:'0598887777', nationality:'سعودي' } ];
+  const mk = (n, tenantId, unitIds, plan, startOff, annual, officeId, paidUpTo) => {
+    const start = addMonths(T, -startOff); const end = addDays(addMonths(start, 12), -1);
+    const payments = buildSchedule(start, end, plan, annual);
+    payments.forEach(p => { if (paidUpTo(p)) p.receipts = [{ id: uid(), amount: p.amount, date: addDays(p.due, 2), method: 'تحويل بنكي' }]; });
+    return { id: id(), number: `C-${new Date().getFullYear()}-${String(n).padStart(3,'0')}`, tenantId, unitIds, plan, start, end, annual, officeId, status:'active', payments };
+  };
+  const contracts = [
+    mk(1, tn[0], [U[0]], 12, 7, 36000, of1, p => daysBetween(p.due, T) > 40),
+    mk(2, tn[1], [U[1]], 4, 5, 38000, of1, p => p.due <= T),
+    mk(3, tn[2], [U[3]], 2, 8, 55000, of2, p => p.no === 1),
+    mk(4, tn[3], [U[4], U[5]], 4, 10, 190000, of1, p => daysBetween(p.due, T) > 0),
+    mk(5, tn[4], [U[7]], 1, 2, 60000, of2, () => true),
+    mk(6, tn[5], [U[9]], 12, 11, 85000, of2, p => daysBetween(p.due, T) > 20),
+    mk(7, tn[6], [U[6]], 4, 1, 48000, of1, p => p.no === 1),
+  ];
+  // دفعة جزئية للتجربة
+  const c2 = contracts[2]; if (c2.payments[1] && c2.payments[1].due <= T) c2.payments[1].receipts = [{ id: uid(), amount: 15000, date: addDays(c2.payments[1].due, 5), method:'نقدي' }];
+  return { owners, offices, properties, units, tenants, contracts, settings:[{ id:'app', appName:'إدارة الإيجارات', defaultOfficeId: of1 }] };
+}
+
+/* ===================== التوجيه والرسم ===================== */
+let rq = 0;
+function scheduleRender(){ cancelAnimationFrame(rq); rq = requestAnimationFrame(render); }
+function render(){
+  if (!store) return;
+  const page = PAGES[UI.page] ? UI.page : 'dashboard'; UI.page = page;
+  const a = document.activeElement; const fid = a && a.id && $('#view').contains(a) ? a.id : null; const sel = fid ? [a.selectionStart, a.selectionEnd] : null;
+  renderMenu();
+  $('#pageTitle').textContent = PAGES[page].t;
+  $('#pageSub').textContent = PAGES[page].sub;
+  const newBtn = { properties:['new','properties','عقار جديد'], units:['new','units','وحدة جديدة'], owners:['new','owners','مالك جديد'], tenants:['new','tenants','مستأجر جديد'], offices:['new','offices','مكتب جديد'], contracts:['newContract','','عقد جديد'], dashboard:['newContract','','عقد جديد'], payments:['newContract','','عقد جديد'] }[page];
+  $('#pageActs').innerHTML = newBtn ? `<button class="btn pri" data-act="${newBtn[0]}" data-col="${newBtn[1]}">${ic('plus')}<span>${newBtn[2]}</span></button>` : '';
+  $('#view').innerHTML = VIEWS[page]();
+  if (page === 'dashboard') bindChart();
+  if (page === 'settings') $('#importFile')?.addEventListener('change', importData);
+  if (fid){ const el = document.getElementById(fid); if (el){ el.focus(); try { el.setSelectionRange(...sel); } catch(e){} } }
+}
+window.addEventListener('hashchange', () => { UI.page = location.hash.slice(1) || 'dashboard'; document.body.classList.remove('nav-open'); closeModal(); scheduleRender(); window.scrollTo(0, 0); });
+
+/* ===================== الأحداث ===================== */
+function setF(path, val){
+  const [pg, k] = path.split('.'); UI[pg][k] = val;
+  if (pg === 'dash' && k === 'prop') UI.dash.unit = '';
+  scheduleRender();
+}
+document.addEventListener('input', e => { const el = e.target.closest('[data-f]'); if (el && el.tagName === 'INPUT' && el.type !== 'month') setF(el.dataset.f, el.value); });
+document.addEventListener('change', e => { const up = e.target.closest('[data-upload]'); if (up){ handleUpload(up.dataset.upload, [...up.files]); up.value = ''; return; } });
+document.addEventListener('change', e => { const el = e.target.closest('[data-f]'); if (el && (el.tagName === 'SELECT' || el.type === 'month')) setF(el.dataset.f, el.value); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal-root').innerHTML) closeModal(); });
+
+const ACTIONS = {
+  openNav: () => document.body.classList.add('nav-open'),
+  closeNav: () => document.body.classList.remove('nav-open'),
+  closeModal,
+  ovClose: (d, el, e) => { if (e.target === el) closeModal(); },
+  setF: d => setF(d.k, d.v),
+  new: d => openEdit(d.col, null, { ...(d.prop ? { propertyId: d.prop } : {}), ...(d.owner ? { ownerId: d.owner } : {}) }),
+  edit: d => openEdit(d.col, d.id, {}, d.col === 'properties' ? viewProperty : d.col === 'units' ? viewUnit : d.col === 'owners' ? viewOwner : d.col === 'tenants' ? viewTenant : null),
+  saveEdit: d => saveEdit(d.col, d.id || null),
+  del: d => removeItem(d.col, d.id),
+  quickAdd: d => {
+    // يحفظ حالة النموذج الحالي، يفتح إضافة سريعة، ثم يعود للنموذج مع اختيار العنصر الجديد
+    const cf = $('#cf');
+    if (cf){
+      const snap = readContractForm(cf), cid = $('[data-act=saveContract]').dataset.id || null;
+      openEdit(d.col, null, {}, newId => { snap[d.target] = newId; openContractForm(cid, snap); });
+    } else {
+      const snap = readForm($('#ef')), b = $('[data-act=saveEdit]'), col = b.dataset.col, id = b.dataset.id || null;
+      openEdit(d.col, null, {}, newId => { snap[d.target] = newId; openEdit(col, id, snap); });
+    }
+  },
+  viewProperty: d => viewProperty(d.id),
+  viewUnit: d => viewUnit(d.id),
+  viewOwner: d => viewOwner(d.id),
+  viewTenant: d => viewTenant(d.id),
+  viewContract: d => viewContract(d.id),
+  newContract: d => openContractForm(null, { ...(d.unit ? { unitIds:[d.unit] } : {}), ...(d.tenant ? { tenantId: d.tenant } : {}) }),
+  editContract: d => openContractForm(d.id),
+  saveContract: d => saveContract(d.id || null),
+  renew: d => {
+    const c = byId('contracts', d.id); const start = addDays(c.end, 1);
+    openContractForm(null, { tenantId: c.tenantId, unitIds: [...c.unitIds], officeId: c.officeId || '', plan: c.plan, annual: c.annual, deposit: c.deposit || '', start, end: addDays(addMonths(start, 12), -1), notes: `تجديد للعقد ${c.number}` });
+  },
+  cancelContract: async d => { if (!confirm('إلغاء العقد؟ ستُستبعد دفعاته غير المسددة من الإحصائيات وتصبح الوحدات شاغرة.')) return; await store.update('contracts', d.id, { status:'cancelled', cancelledAt: todayISO() }); toast('تم إلغاء العقد'); viewContract(d.id); },
+  reactivate: async d => { await store.update('contracts', d.id, { status:'active' }); toast('تمت إعادة التفعيل'); viewContract(d.id); },
+  delContract: async d => { const c = byId('contracts', d.id); if (contractTotals(c).paid > 0 && !confirm('هذا العقد عليه دفعات مسجلة. سيتم حذفها نهائياً.')) return; if (!confirm('حذف العقد نهائياً مع مستنداته؟')) return; for (const x of (c.docs||[])) { try { await store.delFile(x.id, x.chunks); } catch(e){} } await store.remove('contracts', d.id); closeModal(); toast('تم حذف العقد'); },
+  openDoc: d => openDocFile(d.id, d.did, false),
+  dlDoc: d => openDocFile(d.id, d.did, true),
+  delDoc: d => delDoc(d.id, d.did),
+  pay: d => openPay(d.id, +d.idx),
+  savePay: d => savePay(d.id, +d.idx),
+  delReceipt: d => delReceipt(d.id, +d.idx, d.rid),
+  printContract: d => printContract(d.id),
+  printReceipt: d => printReceipt(d.id, +d.idx, d.rid),
+  dashFilter: d => { UI.dash.prop = d.prop; UI.dash.unit = ''; closeModal(); location.hash = 'dashboard'; scheduleRender(); },
+  gotoOverdue: () => { UI.payments.status = 'overdue'; UI.payments.prop = UI.dash.prop; },
+  saveSettings: async () => { const v = readForm($('#sf')); await store.set('settings', 'app', v); toast('تم حفظ الإعدادات'); },
+  exportData: () => {
+    const data = Object.fromEntries(COLS.map(c => [c, DB[c]]));
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type:'application/json' }));
+    a.download = `rental-backup-${todayISO()}.json`; a.click(); toast('تم تصدير النسخة الاحتياطية');
+  },
+  demo: async () => { if (DB.contracts.length && !confirm('سيتم إضافة بيانات تجريبية إلى بياناتك الحالية. متابعة؟')) return; await store.bulk(demoData(), false); toast('تم تحميل البيانات التجريبية'); location.hash = 'dashboard'; },
+  wipe: async () => { if (!confirm('سيتم حذف جميع البيانات نهائياً! هل أنت متأكد؟')) return; if (prompt('اكتب "حذف" للتأكيد') !== 'حذف') return; await store.wipe(); toast('تم مسح البيانات'); },
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, fn = ACTIONS[act]; if (!fn) return;
+  if (act !== 'ovClose'){ const h = el.getAttribute('href'); if (!(el.tagName === 'A' && h && h !== '#')) e.preventDefault(); }
+  fn(el.dataset, el, e);
+});
+document.addEventListener('submit', e => { if (e.target.id !== 'loginForm') e.preventDefault(); });
+
+async function importData(e){
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!COLS.some(c => Array.isArray(data[c]))) throw new Error('ملف غير صالح');
+    const replace = confirm('استبدال البيانات الحالية بالكامل؟\n(موافق = استبدال، إلغاء = دمج مع الحالية)');
+    await store.bulk(data, replace); toast('تم الاستيراد بنجاح');
+  } catch(err){ toast('تعذّر الاستيراد: ' + err.message, 'err'); }
+  e.target.value = '';
+}
+
+/* ===================== التشغيل ===================== */
+function showApp(){ $('#boot').classList.add('hidden'); $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); }
+function setMode(){
+  const fb = store.mode === 'firebase';
+  $('#modeBadge').className = 'mode ' + (fb ? 'fb' : '');
+  $('#modeBadge span').textContent = fb ? 'متصل بـ Firebase' : 'وضع تجريبي (محلي)';
+}
+
+(async function boot(){
+  UI.page = location.hash.slice(1) || 'dashboard';
+  const hasFB = FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId;
+  if (!hasFB){
+    store = LocalStore; setMode(); showApp();
+    await store.init(scheduleRender);
+    return;
+  }
+  try { store = await makeFirebaseStore(FIREBASE_CONFIG); }
+  catch(e){ $('#boot').innerHTML = `<div style="text-align:center;padding:20px">تعذّر تحميل Firebase<br><small>${esc(e.message)}</small></div>`; return; }
+  setMode();
+  const { auth, au } = store;
+  au.onAuthStateChanged(auth, async user => {
+    $('#boot').classList.add('hidden');
+    if (user){
+      $('#userEmail').textContent = user.email || '';
+      $('#logoutBtn').classList.remove('hidden');
+      showApp(); store.init(scheduleRender); scheduleRender();
+    } else {
+      store.stop(); $('#app').classList.add('hidden'); $('#login').classList.remove('hidden');
+    }
+  });
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault(); $('#lgErr').textContent = '';
+    try { await au.signInWithEmailAndPassword(auth, $('#lgEmail').value.trim(), $('#lgPass').value); }
+    catch(err){ $('#lgErr').textContent = /invalid|wrong|not-found/.test(err.code) ? 'البريد أو كلمة المرور غير صحيحة' : err.message; }
+  });
+  $('#lgReset').addEventListener('click', async e => {
+    e.preventDefault(); const em = $('#lgEmail').value.trim();
+    if (!em){ $('#lgErr').textContent = 'أدخل بريدك الإلكتروني أولاً'; return; }
+    try { await au.sendPasswordResetEmail(auth, em); $('#lgErr').textContent = ''; toast('تم إرسال رابط إعادة التعيين إلى بريدك'); } catch(err){ $('#lgErr').textContent = err.message; }
+  });
+  $('#logoutBtn').addEventListener('click', () => { if (confirm('تسجيل الخروج؟')) au.signOut(auth); });
+})();
+</script>
+</body>
+</html>
